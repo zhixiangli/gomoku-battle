@@ -4,7 +4,7 @@ Contributions are welcome. Keep pull requests small, focused on one change, and 
 
 ## Local Setup
 
-- **Java modules:** Java 25, Maven 3.9+ (or `./mvnw` once the Maven Wrapper PR lands), and a POSIX shell (`sh` / `bash`).
+- **Java modules:** Java 25 (pinned in `.java-version`), the bundled Maven Wrapper (`./mvnw`, using Apache Maven 3.9.16; falls back to `mvn` on `PATH` when `./mvnw` is not executable), and a POSIX shell (`sh` / `bash`).
 - **AlphaZero adapter (optional):** Python 3.12+, [`uv`](https://docs.astral.sh/uv/), and the initialized `alphazero-board-games` submodule (`git submodule update --init --recursive`).
 
 ## Checks Before Opening a PR
@@ -12,18 +12,21 @@ Contributions are welcome. Keep pull requests small, focused on one change, and 
 Run the same checks executed in `.github/workflows/ci.yml`:
 
 ```bash
-mvn --batch-mode test
-bash -n build.sh battle.sh
-./battle.sh -h
-```
-
-Verify packaging when changing build files, modules, or launchers:
-
-```bash
+test -x ./mvnw
 ./build.sh
+test "$(git ls-files -s mvnw | cut -c 1-6)" = "100755"
+test "$(git ls-files -s build.sh | cut -c 1-6)" = "100755"
+test "$(git ls-files -s battle.sh | cut -c 1-6)" = "100755"
+sh -n mvnw
+bash -n build.sh battle.sh
+for artifact in dashboard console alphabetasearch; do
+  test -f "bin/gomoku-battle-${artifact}-"*-jar-with-dependencies.jar
+done
+./battle.sh -h
+if ./battle.sh -c target/missing-player.properties; then exit 1; fi
 ```
 
-Ensure `build.sh` and `battle.sh` remain executable (`100755` in git).
+For Java unit tests alone (without repackaging fat JARs), run `./mvnw --batch-mode test`. Ensure `mvnw`, `build.sh`, and `battle.sh` remain executable (`100755` in git).
 
 When modifying `gomoku-battle-alphazero/` (with the submodule initialized and Python dependencies installed):
 

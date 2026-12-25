@@ -13,17 +13,17 @@ Gomoku Battle 是一个基于 Apache-2.0 协议的 Java / Python 五子棋 AI �
 
 ## 快速开始
 
-`./build.sh` 会编译所有 Java 模块并将可执行 fat JAR 复制到 `bin/`（当前调用 `PATH` 中的 `mvn`，Maven Wrapper PR 合入后将自动使用 `./mvnw`）。
+`./build.sh` 会调用仓库内置的 Maven Wrapper（`./mvnw --batch-mode clean package`；若 `./mvnw` 不可执行则回退到 `PATH` 中的 `mvn`），运行测试并将可执行的 `dashboard`、`console`、`alphabetasearch` fat JAR 复制到 `bin/`。
 
 > **关于 `battle.properties` 的说明：** `PlayerProperties` 目前在启动时要求 `agent.alphabeta.cmd` 与 `agent.alphazero.cmd` **两者均不能为空**。子进程采用延迟启动，仅在对应执棋方首次需要落子时才会创建。
 
 ### 方案 A — 仅使用 Java（人机对弈 Alpha-Beta）
 
 环境要求：
-- Java **25**
-- Maven **3.9+**（或待 Maven Wrapper PR 合入后使用 `./mvnw`）
+- Java **25**（版本固定在 `.java-version` 中）
+- Maven Wrapper（内置可执行 `./mvnw`，自动使用 Apache Maven 3.9.16；若不可执行则回退到 `PATH` 中的 `mvn` 3.9+）
 - POSIX Shell（`sh` / `bash`）
-- Python **3**（若使用下方内置的 `examples/random_bot.py` 作为占位命令）
+- Python **3.9+**（若使用下方内置的 `examples/random_bot.py` 作为占位命令）
 
 1. 克隆并构建（无需初始化 AlphaZero 子模块）：
 
@@ -62,7 +62,7 @@ printf '{"command":"NEXT_BLACK","rows":15,"columns":15,"chessboard":"B[96];W[a5]
 
 ### 方案 B — 启用 AlphaZero
 
-除 Java 25 与 Maven 3.9+ 外，还需：
+除 Java 25 与 POSIX Shell 外，还需：
 - Python **3.12+** 与 [`uv`](https://docs.astral.sh/uv/)
 - [zhixiangli/alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games) 子模块
 - 匹配 `GomokuConfig.save_checkpoint_path` 的 `.pt` 权重文件（子模块已自带 `gomoku_15_15/data/model*.pt`）
@@ -197,19 +197,25 @@ agent.alphazero.cmd=uv run --project alphazero-board-games python gomoku-battle-
 
 | 智能体 | 语言 | 入口文件 | 说明 |
 |---|---|---|---|
-| Random Bot | Python 3（标准库） | [`examples/random_bot.py`](examples/random_bot.py) | 约 33 行的入门示例，解析 `B[rc];W[rc]` 并随机选择空位 |
+| Random Bot | Python 3.9+（标准库） | [`examples/random_bot.py`](examples/random_bot.py) | 约 33 行的入门示例，解析 `B[rc];W[rc]` 并随机选择空位 |
 | Alpha-Beta Search | Java | [`AlphaBetaSearchAgent.java`](gomoku-battle-alphabetasearch/src/main/java/com/zhixiangli/gomoku/alphabetasearch/AlphaBetaSearchAgent.java) | 继承 `ConsoleAgent` 的内置基准智能体 |
 | AlphaZero | Python 3 | [`alphazero_adapter.py`](gomoku-battle-alphazero/alphazero_adapter.py) | [alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games) 适配器（支持 `--simulation-num`、`--preflight`） |
 
+如需接入自定义机器人，可在 `battle.properties` 中替换任一启动命令（例如 `agent.alphazero.cmd=python3 examples/random_bot.py`），并在界面下拉菜单中选择对应槽位。
+
 ## 运行测试
 
-Java 单元测试（通过 Maven Surefire 运行各模块测试）：
+Java 单元测试（使用内置 Maven Wrapper 通过 Maven Surefire 运行各模块测试）：
 
 ```bash
-mvn test
+./mvnw --batch-mode test
 ```
 
-（Maven Wrapper PR 合入后可改用 `./mvnw test`。）
+如需编译、运行测试并将可执行 fat JAR 打包复制到 `bin/`（与 CI 一致）：
+
+```bash
+./build.sh
+```
 
 Python 适配器测试（需先初始化 `alphazero-board-games` 子模块并安装 Python 依赖；`--ignore` 用于跳过子模块自身的测试套件）：
 
@@ -217,7 +223,7 @@ Python 适配器测试（需先初始化 `alphazero-board-games` 子模块并安
 pytest --ignore=alphazero-board-games
 ```
 
-GitHub Actions CI（`.github/workflows/ci.yml`）会在每次 Pull Request 以及推送到 `master` / `main` 时运行 Maven 测试、启动脚本检查和 `python -m pytest --ignore=alphazero-board-games`。
+GitHub Actions CI（`.github/workflows/ci.yml`）会在每次 Pull Request 以及推送到 `master` / `main` 时执行以下检查：校验 `./mvnw` 可执行并运行 `./build.sh`（测试、打包并验证 `bin/gomoku-battle-{dashboard,console,alphabetasearch}-*-jar-with-dependencies.jar`）、校验 `mvnw`、`build.sh` 和 `battle.sh` 的 `100755` 可执行权限、执行语法检查（`sh -n mvnw` 与 `bash -n build.sh battle.sh`）、运行 `./battle.sh` 冒烟测试（`-h` 与缺失配置报错），以及运行 `python -m pytest --ignore=alphazero-board-games`。
 
 ## 与同类项目对比
 
