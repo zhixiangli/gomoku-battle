@@ -1,7 +1,9 @@
 package com.zhixiangli.gomoku.console;
 
 import com.zhixiangli.gomoku.console.common.ConsoleProcess;
+import com.zhixiangli.gomoku.console.common.PlayerProperties;
 import com.zhixiangli.gomoku.core.chessboard.ChessState;
+import com.zhixiangli.gomoku.core.chessboard.ChessType;
 import com.zhixiangli.gomoku.core.service.ChessboardService;
 import org.junit.Test;
 
@@ -34,6 +36,7 @@ public class ConsoleMasterTest {
             return process;
         });
         try {
+            PlayerProperties.setPlayer(ChessType.BLACK, PlayerProperties.requireAgent("alphabeta"));
             chessboardService.restart();
             assertTrue("Expected the black agent to be started", processCreated.await(1, TimeUnit.SECONDS));
 
@@ -58,6 +61,7 @@ public class ConsoleMasterTest {
         try (ConsoleMaster master = new ConsoleMaster(configPath, chessboardService, command ->
                 new ConsoleProcess(List.of("sh", "-c",
                         "read request; echo '{\"rowIndex\":15,\"columnIndex\":0}'"), Duration.ofSeconds(1)))) {
+            PlayerProperties.setPlayer(ChessType.BLACK, PlayerProperties.requireAgent("alphabeta"));
             chessboardService.restart();
 
             final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);

@@ -5,28 +5,48 @@ import org.apache.commons.configuration2.PropertiesConfiguration;
 import org.apache.commons.configuration2.builder.fluent.Configurations;
 import org.apache.commons.configuration2.ex.ConfigurationException;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
+ * Loads named agent definitions from a battle properties file and tracks active side assignments.
+ *
  * @author zhixiangli
  */
 public class PlayerProperties {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(PlayerProperties.class);
-
     public static final String PLAYER_CONF = "player";
 
-    private static final String HUMAN_ALIAS = "Human";
-    private static final String ALPHAZERO_ALIAS = "AlphaZero";
-    private static final String ALPHABETA_ALIAS = "Alpha-Beta Search";
+    public static final String HUMAN_ID = "human";
+
+    public static final String ALPHABETA_ID = "alphabeta";
+
+    public static final String ALPHAZERO_ID = "alphazero";
+
+    public static final AgentSpec HUMAN = new AgentSpec(HUMAN_ID, "Human", StringUtils.EMPTY);
+
+    private static final Map<String, String> DEFAULT_NAMES = Map.of(
+            ALPHABETA_ID, "Alpha-Beta Search",
+            ALPHAZERO_ID, "AlphaZero"
+    );
+
+    private static final Pattern AGENT_KEY_PATTERN = Pattern.compile("^agent\\.([a-zA-Z0-9_-]+)\\.(cmd|name)$");
 
     private static PlayerConfiguration configuration;
 
-    private static PlayerType blackPlayerType = PlayerType.ALPHABETA;
-    private static PlayerType whitePlayerType = PlayerType.ALPHAZERO;
+    private static AgentSpec blackPlayer = HUMAN;
+
+    private static AgentSpec whitePlayer = HUMAN;
 
     private PlayerProperties() {
     }
@@ -41,87 +61,160 @@ public class PlayerProperties {
         }
         try {
             final PropertiesConfiguration playerConfig = new Configurations().properties(configFile);
-            final String alphaZeroCommand = requiredCommand(playerConfig, "agent.alphazero.cmd");
-            final String alphaBetaCommand = requiredCommand(playerConfig, "agent.alphabeta.cmd");
-            configuration = new PlayerConfiguration(alphaZeroCommand, alphaBetaCommand);
-            blackPlayerType = PlayerType.ALPHABETA;
-            whitePlayerType = PlayerType.ALPHAZERO;
+            final Map<String, RawAgent> rawAgents = new LinkedHashMap<>();
+            final Iterator<String> keys = playerConfig.getKeys();
+            while (keys.hasNext()) {
+                final String key = keys.next();
+                final Matcher matcher = AGENT_KEY_PATTERN.matcher(key);
+                if (!matcher.matches()) {
+                    continue;
+                }
+                final String id = matcher.group(1);
+                if (HUMAN_ID.equalsIgnoreCase(id)) {
+                    throw new IllegalArgumentException("Agent id 'human' is reserved");
+                }
+                final String field = matcher.group(2);
+                final String value = StringUtils.trimToNull(playerConfig.getString(key));
+                final RawAgent raw = rawAgents.computeIfAbsent(id, ignored -> new RawAgent());
+                if ("cmd".equals(field)) {
+                    raw.command = value;
+                } else {
+                    raw.name = value;
+                }
+            }
+
+            final List<AgentSpec> agents = new ArrayList<>(rawAgents.size());
+            for (final Map.Entry<String, RawAgent> entry : rawAgents.entrySet()) {
+                final String id = entry.getKey();
+                final RawAgent raw = entry.getValue();
+                if (raw.command == null) {
+                    throw new IllegalArgumentException("Missing required property: agent." + id + ".cmd");
+                }
+                final String name = (raw.name != null)
+                        ? raw.name
+                        : DEFAULT_NAMES.getOrDefault(id.toLowerCase(Locale.ROOT), id);
+                agents.add(new AgentSpec(id, name, raw.command));
+            }
+
+            final List<AgentSpec> immutableAgents = List.copyOf(agents);
+            configuration = new PlayerConfiguration(immutableAgents);
+            blackPlayer = HUMAN;
+            whitePlayer = defaultWhitePlayer(immutableAgents);
         } catch (final ConfigurationException e) {
             throw new IllegalArgumentException("Unable to load player configuration: " + configPath, e);
         }
     }
 
-    private static String requiredCommand(final PropertiesConfiguration playerConfig, final String propertyName) {
-        final String command = StringUtils.trimToNull(playerConfig.getString(propertyName));
-        if (command == null) {
-            throw new IllegalArgumentException("Missing required property: " + propertyName);
-        }
-        return command;
+    private static AgentSpec defaultWhitePlayer(final List<AgentSpec> agents) {
+        return agents.stream()
+                .filter(agent -> ALPHABETA_ID.equalsIgnoreCase(agent.id()))
+                .findFirst()
+                .orElseGet(() -> agents.isEmpty() ? HUMAN : agents.get(0));
     }
 
-    public static synchronized void setPlayerType(final ChessType chessType, final PlayerType playerType) {
-        final PlayerType newType = playerType == null ? PlayerType.HUMAN : playerType;
+    public static synchronized List<AgentSpec> getAvailablePlayers() {
+        ensureLoaded();
+        final List<AgentSpec> players = new ArrayList<>(configuration.agents().size() + 1);
+        players.add(HUMAN);
+        players.addAll(configuration.agents());
+        return List.copyOf(players);
+    }
+
+    public static synchronized List<AgentSpec> getConfiguredAgents() {
+        ensureLoaded();
+        return configuration.agents();
+    }
+
+    public static synchronized Optional<AgentSpec> findPlayer(final String idOrName) {
+        ensureLoaded();
+        final String query = StringUtils.trimToNull(idOrName);
+        if (query == null) {
+            return Optional.empty();
+        }
+        final List<AgentSpec> players = getAvailablePlayers();
+        for (final AgentSpec player : players) {
+            if (player.id().equalsIgnoreCase(query)) {
+                return Optional.of(player);
+            }
+        }
+        for (final AgentSpec player : players) {
+            if (player.name().equalsIgnoreCase(query)) {
+                return Optional.of(player);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public static synchronized AgentSpec requireAgent(final String idOrName) {
+        ensureLoaded();
+        final AgentSpec player = findPlayer(idOrName).orElseThrow(() -> {
+            final String available = configuration.agents().stream()
+                    .map(AgentSpec::id)
+                    .collect(Collectors.joining(", "));
+            return new IllegalArgumentException("Unknown agent '" + idOrName + "'. Available agents: "
+                    + (available.isEmpty() ? "(none)" : available));
+        });
+        if (player.isHuman()) {
+            throw new IllegalArgumentException("Agent '" + idOrName + "' is human and cannot run in headless mode");
+        }
+        return player;
+    }
+
+    public static synchronized void setPlayer(final ChessType chessType, final AgentSpec player) {
+        final AgentSpec newPlayer = (player == null) ? HUMAN : player;
         if (chessType == ChessType.BLACK) {
-            blackPlayerType = newType;
+            blackPlayer = newPlayer;
         } else if (chessType == ChessType.WHITE) {
-            whitePlayerType = newType;
+            whitePlayer = newPlayer;
         }
     }
 
-    public static synchronized PlayerType getPlayerType(final ChessType chessType) {
+    public static synchronized AgentSpec getPlayer(final ChessType chessType) {
         if (chessType == ChessType.BLACK) {
-            return blackPlayerType;
+            return blackPlayer;
         }
         if (chessType == ChessType.WHITE) {
-            return whitePlayerType;
+            return whitePlayer;
         }
-        return PlayerType.HUMAN;
+        return HUMAN;
     }
 
     public static synchronized String getPlayerAlias(final ChessType chessType) {
-        return getPlayerType(chessType).getAlias();
+        return getPlayer(chessType).name();
     }
 
     public static synchronized String getPlayerCommand(final ChessType chessType) {
+        ensureLoaded();
+        return getPlayer(chessType).command();
+    }
+
+    private static void ensureLoaded() {
         if (configuration == null) {
             throw new IllegalStateException("Player configuration has not been loaded");
         }
-        return getPlayerType(chessType).getCommand(configuration.alphaZeroCommand(), configuration.alphaBetaCommand());
     }
 
-    private record PlayerConfiguration(String alphaZeroCommand, String alphaBetaCommand) {
+    private static final class RawAgent {
+        private String name;
+        private String command;
     }
 
-    public enum PlayerType {
-        HUMAN(HUMAN_ALIAS),
-        ALPHAZERO(ALPHAZERO_ALIAS),
-        ALPHABETA(ALPHABETA_ALIAS);
+    private record PlayerConfiguration(List<AgentSpec> agents) {
+    }
 
-        private final String alias;
+    public record AgentSpec(String id, String name, String command) {
 
-        PlayerType(final String alias) {
-            this.alias = alias;
+        public AgentSpec {
+            command = StringUtils.trimToEmpty(command);
         }
 
-        public String getAlias() {
-            return alias;
-        }
-
-        public String getCommand(final String alphazeroCmd, final String alphabetaCmd) {
-            switch (this) {
-                case ALPHAZERO:
-                    return StringUtils.trimToEmpty(alphazeroCmd);
-                case ALPHABETA:
-                    return StringUtils.trimToEmpty(alphabetaCmd);
-                case HUMAN:
-                default:
-                    return StringUtils.EMPTY;
-            }
+        public boolean isHuman() {
+            return command.isEmpty();
         }
 
         @Override
         public String toString() {
-            return alias;
+            return name;
         }
     }
 
