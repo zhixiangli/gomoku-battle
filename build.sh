@@ -1,35 +1,43 @@
 #!/bin/bash
 
-set -x
-set -e
+set -euo pipefail
 
-BASE_DIR=$(dirname "$0")
-BIN_DIR=${BASE_DIR}/bin/
-LOG_DIR=${BASE_DIR}/log/
+BASE_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+BIN_DIR="${BASE_DIR}/bin"
+LOG_DIR="${BASE_DIR}/log"
 
-DASHBOARD_JAR=${BASE_DIR}/gomoku-battle-dashboard/target/gomoku-battle-dashboard-*-jar-with-dependencies.jar
-CONSOLE_JAR=${BASE_DIR}/gomoku-battle-console/target/gomoku-battle-console-*-jar-with-dependencies.jar
-POM_FILE=${BASE_DIR}/pom.xml
-
-ALPHA_BETA_SEARCH_JAR=${BASE_DIR}/gomoku-battle-alphabetasearch/target/gomoku-battle-alphabetasearch-*-jar-with-dependencies.jar
+function resolve_maven {
+    if [[ -x "${BASE_DIR}/mvnw" ]]; then
+        printf '%s\n' "${BASE_DIR}/mvnw"
+    elif command -v mvn >/dev/null 2>&1; then
+        printf '%s\n' "mvn"
+    else
+        echo "Error: ${BASE_DIR}/mvnw is not executable and mvn is not on PATH" >&2
+        return 1
+    fi
+}
 
 function build_platform {
-    mvn clean -f ${POM_FILE}
-    mvn package -f ${POM_FILE}
+    local mvn_cmd
+    mvn_cmd=$(resolve_maven)
+    (
+        cd -- "${BASE_DIR}"
+        "${mvn_cmd}" --batch-mode clean package ${1+"$@"}
+    )
 }
 
 function deploy_bin {
-    mkdir -p ${BIN_DIR} ${LOG_DIR}
+    mkdir -p "${BIN_DIR}" "${LOG_DIR}"
 
-    cp -f ${DASHBOARD_JAR} ${BIN_DIR}
-    cp -f ${CONSOLE_JAR} ${BIN_DIR}
-    cp -f ${ALPHA_BETA_SEARCH_JAR} ${BIN_DIR}
+    cp -f "${BASE_DIR}/gomoku-battle-dashboard/target/"gomoku-battle-dashboard-*-jar-with-dependencies.jar "${BIN_DIR}/"
+    cp -f "${BASE_DIR}/gomoku-battle-console/target/"gomoku-battle-console-*-jar-with-dependencies.jar "${BIN_DIR}/"
+    cp -f "${BASE_DIR}/gomoku-battle-alphabetasearch/target/"gomoku-battle-alphabetasearch-*-jar-with-dependencies.jar "${BIN_DIR}/"
 }
 
 function main {
-    build_platform
+    build_platform ${1+"$@"}
     deploy_bin
 }
 
-main $@
+main ${1+"$@"}
 
