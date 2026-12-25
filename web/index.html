@@ -24,7 +24,7 @@
     <meta property="og:image:height" content="640" />
     <meta
       property="og:image:alt"
-      content="Gomoku Battle 15x15 match replay viewer showing Alpha-Beta Search winning D10 to H14 against AlphaZero"
+      content="Gomoku Battle 15x15 match replay viewer showing AlphaZero winning D4 to D8 against Alpha-Beta Search"
     />
 
     <meta name="twitter:card" content="summary_large_image" />
@@ -109,13 +109,13 @@
               </div>
             </div>
             <div class="status-center">
-              <span class="status-badge" id="status-badge">Black wins</span>
-              <span class="ply-counter" id="ply-counter">Move 29 / 29</span>
+              <span class="status-badge" id="status-badge">White wins</span>
+              <span class="ply-counter" id="ply-counter">Move 50 / 50</span>
             </div>
             <div class="player-chip player-chip--right" id="player-white-chip">
               <div class="player-meta player-meta--right">
                 <span class="player-role">White</span>
-                <span class="player-name" id="white-name">AlphaZero (400 sims)</span>
+                <span class="player-name" id="white-name">AlphaZero (5,000 sims)</span>
               </div>
               <span class="stone-pip stone-pip--white" aria-hidden="true"></span>
             </div>
@@ -164,9 +164,9 @@
                 class="scrubber"
                 type="range"
                 min="0"
-                max="29"
+                max="50"
                 step="1"
-                value="29"
+                value="50"
                 aria-label="Move number"
               />
             </div>
@@ -233,7 +233,7 @@
             <div class="panel-header">
               <h2>Moves</h2>
               <div class="panel-actions">
-                <span class="panel-meta" id="move-count-label">29 moves</span>
+                <span class="panel-meta" id="move-count-label">50 moves</span>
                 <button type="button" class="btn-secondary btn-sm" id="btn-copy-sgf">Copy SGF</button>
               </div>
             </div>
@@ -314,7 +314,7 @@
 
       <footer class="site-footer">
         <p>
-          Freestyle 15×15 (five or more in a row wins). Default replay is a single recorded match (game 2, 29 moves, no invented tournament standings).
+          Freestyle 15×15 (five or more in a row wins). Default replay is a single recorded match (game 0, 50 moves, AlphaZero at 5,000 sims, no invented tournament standings).
         </p>
         <p class="footer-meta">
           <span>Shortcuts: <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play/pause · <kbd>Home</kbd>/<kbd>End</kbd></span>

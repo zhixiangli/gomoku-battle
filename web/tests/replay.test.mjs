@@ -285,24 +285,29 @@ describe('findWinningLines and evaluatePosition', () => {
   });
 });
 
-describe('DEFAULT_GAME (real game_id 2)', () => {
-  it('matches the recorded 29-move game and D10-H14 winning line after C9 block', () => {
-    assert.equal(DEFAULT_GAME.game, 2);
+describe('DEFAULT_GAME (real game_id 0)', () => {
+  it('matches the recorded 50-move AlphaZero win and D4-D8 VCF winning line', () => {
+    assert.equal(DEFAULT_GAME.game, 0);
     assert.equal(DEFAULT_GAME.black, 'Alpha-Beta Search');
-    assert.equal(DEFAULT_GAME.white, 'AlphaZero (400 sims)');
-    assert.equal(DEFAULT_GAME.winner, 'B');
+    assert.equal(DEFAULT_GAME.white, 'AlphaZero (5,000 sims)');
+    assert.equal(DEFAULT_GAME.winner, 'W');
 
     const parsed = parseSgf(DEFAULT_GAME.sgf);
     assert.equal(parsed.ok, true, parsed.error);
-    assert.equal(parsed.moves.length, 29);
+    assert.equal(parsed.moves.length, 50);
     assert.deepEqual(parsed.warnings, []);
-    assert.equal(parsed.moves[0].coord, 'H9');
-    assert.equal(parsed.moves[27].coord, 'C9');
-    assert.equal(parsed.moves[27].player, 'W');
-    assert.equal(parsed.moves[28].coord, 'H14');
-    assert.equal(parsed.moves[28].player, 'B');
+    assert.equal(parsed.moves[0].coord, 'H8');
+    assert.equal(parsed.moves[39].coord, 'D5');
+    assert.equal(parsed.moves[41].coord, 'C4');
+    assert.equal(parsed.moves[43].coord, 'D4');
+    assert.equal(parsed.moves[45].coord, 'D7');
+    assert.equal(parsed.moves[47].coord, 'D6');
+    assert.equal(parsed.moves[48].coord, 'D3');
+    assert.equal(parsed.moves[48].player, 'B');
+    assert.equal(parsed.moves[49].coord, 'D8');
+    assert.equal(parsed.moves[49].player, 'W');
 
-    for (let ply = 0; ply < 29; ply += 1) {
+    for (let ply = 0; ply < 50; ply += 1) {
       assert.equal(
         findWinningLines(parsed.moves, ply).winner,
         null,
@@ -310,12 +315,12 @@ describe('DEFAULT_GAME (real game_id 2)', () => {
       );
     }
 
-    const finalPos = evaluatePosition(parsed.moves, 29);
-    assert.equal(finalPos.winner, 'B');
+    const finalPos = evaluatePosition(parsed.moves, 50);
+    assert.equal(finalPos.winner, 'W');
     assert.equal(finalPos.winningLines.length, 1);
     assert.deepEqual(
       finalPos.winningLines[0].map((p) => formatCoord(p.row, p.col)),
-      ['D10', 'E11', 'F12', 'G13', 'H14'],
+      ['D4', 'D5', 'D6', 'D7', 'D8'],
     );
   });
 });

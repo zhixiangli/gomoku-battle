@@ -271,7 +271,7 @@ describe('replay viewer in headless Chrome', () => {
 
     await cdp.send('Page.navigate', { url });
     await loadDone;
-    await waitForCondition(cdp, `document.querySelectorAll('#layer-stones .stone').length === 29`);
+    await waitForCondition(cdp, `document.querySelectorAll('#layer-stones .stone').length === 50`);
   });
 
   after(async () => {
@@ -288,7 +288,7 @@ describe('replay viewer in headless Chrome', () => {
     }
   });
 
-  it('renders the default 29-move game with winning line and zero errors', async () => {
+  it('renders the default 50-move game with winning line and zero errors', async () => {
     const snap = await cdp.eval(`
       return {
         black: document.getElementById('black-name').textContent,
@@ -305,14 +305,14 @@ describe('replay viewer in headless Chrome', () => {
     `);
 
     assert.equal(snap.black, 'Alpha-Beta Search');
-    assert.equal(snap.white, 'AlphaZero (400 sims)');
-    assert.equal(snap.status, 'Black wins');
-    assert.equal(snap.counter, 'Move 29 / 29');
-    assert.equal(snap.stones, 29);
-    assert.equal(snap.numbers, 29);
+    assert.equal(snap.white, 'AlphaZero (5,000 sims)');
+    assert.equal(snap.status, 'White wins');
+    assert.equal(snap.counter, 'Move 50 / 50');
+    assert.equal(snap.stones, 50);
+    assert.equal(snap.numbers, 50);
     assert.equal(snap.winLines, 1);
-    assert.deepEqual(snap.winCoords.sort(), ['D10', 'E11', 'F12', 'G13', 'H14']);
-    assert.equal(snap.lastRing, 'H14');
+    assert.deepEqual(snap.winCoords.sort(), ['D4', 'D5', 'D6', 'D7', 'D8']);
+    assert.equal(snap.lastRing, 'D8');
     assert.equal(snap.jsonlHidden, true);
 
     if (process.env.SCREENSHOT_DIR) {
@@ -338,7 +338,7 @@ describe('replay viewer in headless Chrome', () => {
         counter: document.getElementById('ply-counter').textContent,
       };
     `);
-    assert.deepEqual(afterPrev, { stones: 28, winLines: 0, lastRing: 'C9', counter: 'Move 28 / 29' });
+    assert.deepEqual(afterPrev, { stones: 49, winLines: 0, lastRing: 'D3', counter: 'Move 49 / 50' });
 
     await cdp.eval(`document.getElementById('btn-next').click()`);
     assert.equal(await cdp.eval(`return document.querySelectorAll('[data-winning-line="true"]').length`), 1);
@@ -364,13 +364,13 @@ describe('replay viewer in headless Chrome', () => {
     `);
     assert.equal(
       await cdp.eval(`return document.querySelector('[data-last-move-ring="true"]').dataset.coord`),
-      'H11',
+      'E5',
     );
 
-    await cdp.eval(`document.querySelector('.move-item[data-ply="23"]').click()`);
+    await cdp.eval(`document.querySelector('.move-item[data-ply="48"]').click()`);
     assert.equal(
       await cdp.eval(`return document.querySelector('[data-last-move-ring="true"]').dataset.coord`),
-      'D10',
+      'D6',
     );
 
     await cdp.eval(`document.getElementById('btn-numbers').click()`);
@@ -381,10 +381,10 @@ describe('replay viewer in headless Chrome', () => {
     );
 
     await cdp.eval(`document.getElementById('btn-numbers').click()`);
-    assert.equal(await cdp.eval(`return document.querySelectorAll('.stone-number').length`), 23);
+    assert.equal(await cdp.eval(`return document.querySelectorAll('.stone-number').length`), 48);
 
     await cdp.eval(`document.getElementById('btn-last').click()`);
-    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 29);
+    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 50);
   });
 
   it('plays from the start when pressing Play at the final move and pauses cleanly', async () => {
@@ -415,11 +415,11 @@ describe('replay viewer in headless Chrome', () => {
   it('handles keyboard shortcuts without hijacking text inputs', async () => {
     await cdp.eval(`document.activeElement?.blur()`);
     await cdp.pressKey('End', 'End', 35);
-    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 29);
+    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 50);
     await cdp.pressKey('ArrowLeft', 'ArrowLeft', 37);
-    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 28);
+    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 49);
     await cdp.pressKey('ArrowRight', 'ArrowRight', 39);
-    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 29);
+    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 50);
     await cdp.pressKey('Home', 'Home', 36);
     assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 0);
 
@@ -477,7 +477,7 @@ describe('replay viewer in headless Chrome', () => {
     );
 
     await cdp.eval(`document.getElementById('btn-reset-default').click()`);
-    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 29);
+    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 50);
   });
 
   it('loads and switches games from a JSONL tournament log and resets cleanly', async () => {
@@ -544,7 +544,7 @@ describe('replay viewer in headless Chrome', () => {
 
     await cdp.eval(`document.getElementById('btn-clear-jsonl').click()`);
     assert.equal(await cdp.eval(`return document.getElementById('jsonl-games-section').hidden`), true);
-    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 29);
+    assert.equal(await cdp.eval(`return document.querySelectorAll('#layer-stones .stone').length`), 50);
   });
 
   it('has no horizontal overflow on a 390x844 mobile viewport', async () => {

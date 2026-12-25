@@ -1,14 +1,15 @@
-// Recorded game_id == 2: 29 moves, Black (Alpha-Beta Search) vs White (AlphaZero at 400 sims).
-// Black wins D10-H14 after White blocks C9 on move 28 (elapsed: 136.8s).
+// Recorded game_id == 0: 50 moves, Black (Alpha-Beta Search) vs White (AlphaZero at 5,000 sims).
+// White wins D4-D8 via a 5-step continuous-four VCF (40 D5, 42 C4, 44 D4, 46 D7, 48 D6 open four
+// D4-D7, 49 D3 blocked by Black, 50 D8 wins; 0 ignored fours, elapsed: 862.4s).
 export const DEFAULT_GAME = Object.freeze({
-  game: 2,
+  game: 0,
   title: 'Alpha-Beta Search vs AlphaZero',
-  subtitle: 'Recorded 29-move game · AlphaZero at 400 MCTS sims · 136.8 s',
+  subtitle: 'Recorded 50-move game · AlphaZero at 5,000 MCTS sims · 862.4 s',
   black: 'Alpha-Beta Search',
-  white: 'AlphaZero (400 sims)',
-  result: 'Black wins',
-  winner: 'B',
-  summary: 'Black wins D10–H14 after White blocks C9.',
-  elapsedSeconds: 136.8,
-  sgf: 'B[87];W[76];B[85];W[97];B[96];W[a5];B[86];W[88];B[74];W[a7];B[84];W[83];B[63];W[52];B[a6];W[64];B[95];W[b7];B[a4];W[b3];B[94];W[b4];B[93];W[92];B[c6];W[b6];B[b5];W[82];B[d7]',
+  white: 'AlphaZero (5,000 sims)',
+  result: 'White wins',
+  winner: 'W',
+  summary: 'White wins D4–D8 via a 5-step continuous-four VCF (0 ignored fours).',
+  elapsedSeconds: 862.4,
+  sgf: 'B[77];W[68];B[57];W[67];B[66];W[75];B[88];W[99];B[55];W[44];B[56];W[54];B[76];W[46];B[47];W[96];B[74];W[65];B[58];W[59];B[69];W[36];B[7a];W[8b];B[79];W[78];B[97];W[a6];B[6a];W[5b];B[9a];W[8a];B[6c];W[34];B[6b];W[6d];B[24];W[45];B[27];W[43];B[42];W[32];B[21];W[33];B[35];W[63];B[72];W[53];B[23];W[73]',
 });

@@ -38,7 +38,7 @@
   <text x="360" y="404" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="18" fill="#89847b">vs</text>
   <circle cx="408" cy="398" r="11" fill="url(#sw)" stroke="#000000" stroke-opacity="0.35" stroke-width="1"/>
   <text x="430" y="404" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="20" font-weight="700" fill="#f2efe9">AlphaZero</text>
-  <text x="100" y="448" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="16" fill="#86efac">29 moves · Black wins D10–H14 (400 sims)</text>
+  <text x="100" y="448" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="16" fill="#86efac">50 moves · White wins D4–D8 (5,000 sims)</text>
   <rect x="76" y="506" width="144" height="32" rx="8" fill="#25282e" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1"/>
   <text x="148" y="527" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#d7d2c8">Hex SGF P[rc]</text>
   <rect x="232" y="506" width="132" height="32" rx="8" fill="#25282e" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1"/>
@@ -113,99 +113,162 @@
   <circle cx="960.5" cy="324.5" r="3.2" fill="#3d2a12"/>
   <circle cx="834.5" cy="450.5" r="3.2" fill="#3d2a12"/>
   <circle cx="1086.5" cy="450.5" r="3.2" fill="#3d2a12"/>
-  <line x1="834.5" y1="387.5" x2="960.5" y2="513.5" stroke="#16a34a" stroke-opacity="0.48" stroke-width="19" stroke-linecap="round"/>
-  <line x1="834.5" y1="387.5" x2="960.5" y2="513.5" stroke="#86efac" stroke-opacity="0.92" stroke-width="4.5" stroke-linecap="round"/>
-  <circle cx="961.6" cy="357.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="960.5" cy="356.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="960.5" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">1</text>
-  <circle cx="930.1" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="929.0" cy="324.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="929.0" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">2</text>
-  <circle cx="898.6" cy="357.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="897.5" cy="356.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="897.5" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">3</text>
-  <circle cx="961.6" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="960.5" cy="387.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="960.5" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">4</text>
-  <circle cx="930.1" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="929.0" cy="387.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="929.0" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">5</text>
-  <circle cx="898.6" cy="420.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="897.5" cy="419.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="897.5" y="422.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">6</text>
-  <circle cx="930.1" cy="357.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="929.0" cy="356.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="929.0" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">7</text>
+  <line x1="834.5" y1="198.5" x2="834.5" y2="324.5" stroke="#16a34a" stroke-opacity="0.52" stroke-width="20" stroke-linecap="round"/>
+  <line x1="834.5" y1="198.5" x2="834.5" y2="324.5" stroke="#86efac" stroke-opacity="0.92" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="961.6" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="960.5" cy="324.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="960.5" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">1</text>
+  <circle cx="993.1" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="992.0" cy="293.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="992.0" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">2</text>
+  <circle cx="961.6" cy="263.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="960.5" cy="261.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="960.5" y="265.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">3</text>
+  <circle cx="961.6" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="960.5" cy="293.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="960.5" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">4</text>
+  <circle cx="930.1" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="929.0" cy="293.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="929.0" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">5</text>
+  <circle cx="898.6" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="897.5" cy="324.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="897.5" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">6</text>
   <circle cx="993.1" cy="357.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="992.0" cy="356.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="992.0" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">8</text>
+  <circle cx="992.0" cy="356.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="992.0" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">7</text>
+  <circle cx="1024.6" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1023.5" cy="387.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="1023.5" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">8</text>
+  <circle cx="898.6" cy="263.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="897.5" cy="261.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="897.5" y="265.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">9</text>
+  <circle cx="867.1" cy="231.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="866.0" cy="230.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="866.0" y="233.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">10</text>
+  <circle cx="930.1" cy="263.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="929.0" cy="261.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="929.0" y="265.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">11</text>
+  <circle cx="867.1" cy="263.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="866.0" cy="261.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="866.0" y="265.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">12</text>
+  <circle cx="930.1" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="929.0" cy="324.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="929.0" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">13</text>
+  <circle cx="930.1" cy="231.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="929.0" cy="230.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="929.0" y="233.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">14</text>
+  <circle cx="961.6" cy="231.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="960.5" cy="230.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="960.5" y="233.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">15</text>
+  <circle cx="930.1" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="929.0" cy="387.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="929.0" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">16</text>
   <circle cx="867.1" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
   <circle cx="866.0" cy="324.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="866.0" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">9</text>
-  <circle cx="961.6" cy="420.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="960.5" cy="419.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="960.5" y="422.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">10</text>
-  <circle cx="867.1" cy="357.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="866.0" cy="356.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="866.0" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">11</text>
-  <circle cx="835.6" cy="357.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="834.5" cy="356.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="834.5" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">12</text>
-  <circle cx="835.6" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="834.5" cy="293.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="834.5" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">13</text>
-  <circle cx="804.1" cy="263.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="803.0" cy="261.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="803.0" y="265.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">14</text>
+  <text x="866.0" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">17</text>
+  <circle cx="898.6" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="897.5" cy="293.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="897.5" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">18</text>
+  <circle cx="993.1" cy="263.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="992.0" cy="261.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="992.0" y="265.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">19</text>
+  <circle cx="1024.6" cy="263.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1023.5" cy="261.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="1023.5" y="265.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">20</text>
+  <circle cx="1024.6" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1023.5" cy="293.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="1023.5" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">21</text>
+  <circle cx="930.1" cy="200.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="929.0" cy="198.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="929.0" y="202.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">22</text>
+  <circle cx="1056.1" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1055.0" cy="324.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="1055.0" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">23</text>
+  <circle cx="1087.6" cy="357.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1086.5" cy="356.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="1086.5" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">24</text>
+  <circle cx="1024.6" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1023.5" cy="324.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="1023.5" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">25</text>
+  <circle cx="993.1" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="992.0" cy="324.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="992.0" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">26</text>
+  <circle cx="961.6" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="960.5" cy="387.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="960.5" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">27</text>
   <circle cx="930.1" cy="420.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="929.0" cy="419.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="929.0" y="422.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">15</text>
-  <circle cx="867.1" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="866.0" cy="293.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="866.0" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">16</text>
-  <circle cx="898.6" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="897.5" cy="387.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="897.5" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">17</text>
-  <circle cx="961.6" cy="452.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="960.5" cy="450.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="960.5" y="454.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">18</text>
-  <circle cx="867.1" cy="420.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="866.0" cy="419.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <circle cx="866.0" cy="419.0" r="15.6" fill="none" stroke="#22c55e" stroke-width="2.6"/>
-  <text x="866.0" y="422.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">19</text>
-  <circle cx="835.6" cy="452.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="834.5" cy="450.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="834.5" y="454.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">20</text>
-  <circle cx="867.1" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="866.0" cy="387.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <text x="866.0" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">21</text>
-  <circle cx="867.1" cy="452.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="866.0" cy="450.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="866.0" y="454.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">22</text>
-  <circle cx="835.6" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="834.5" cy="387.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <circle cx="834.5" cy="387.5" r="15.6" fill="none" stroke="#22c55e" stroke-width="2.6"/>
-  <text x="834.5" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">23</text>
-  <circle cx="804.1" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="803.0" cy="387.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="803.0" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">24</text>
-  <circle cx="930.1" cy="483.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="929.0" cy="482.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <circle cx="929.0" cy="482.0" r="15.6" fill="none" stroke="#22c55e" stroke-width="2.6"/>
-  <text x="929.0" y="485.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">25</text>
-  <circle cx="930.1" cy="452.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="929.0" cy="450.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="929.0" y="454.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">26</text>
-  <circle cx="898.6" cy="452.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="897.5" cy="450.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <circle cx="897.5" cy="450.5" r="15.6" fill="none" stroke="#22c55e" stroke-width="2.6"/>
-  <text x="897.5" y="454.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">27</text>
-  <circle cx="804.1" cy="357.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="803.0" cy="356.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
-  <text x="803.0" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">28</text>
-  <circle cx="961.6" cy="515.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
-  <circle cx="960.5" cy="513.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
-  <circle cx="960.5" cy="513.5" r="15.6" fill="none" stroke="#22c55e" stroke-width="2.6"/>
-  <text x="960.5" y="517.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">29</text>
-  <circle cx="960.5" cy="513.5" r="18.0" fill="none" stroke="#e85d4a" stroke-width="2.4"/>
+  <circle cx="929.0" cy="419.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="929.0" y="422.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">28</text>
+  <circle cx="1056.1" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1055.0" cy="293.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="1055.0" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">29</text>
+  <circle cx="1087.6" cy="263.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1086.5" cy="261.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="1086.5" y="265.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">30</text>
+  <circle cx="1056.1" cy="389.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1055.0" cy="387.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="1055.0" y="391.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">31</text>
+  <circle cx="1056.1" cy="357.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1055.0" cy="356.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="1055.0" y="359.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">32</text>
+  <circle cx="1119.1" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1118.0" cy="293.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="1118.0" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">33</text>
+  <circle cx="867.1" cy="200.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="866.0" cy="198.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="866.0" y="202.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">34</text>
+  <circle cx="1087.6" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1086.5" cy="293.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="1086.5" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">35</text>
+  <circle cx="1150.6" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="1149.5" cy="293.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="1149.5" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">36</text>
+  <circle cx="867.1" cy="168.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="866.0" cy="167.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="866.0" y="170.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">37</text>
+  <circle cx="898.6" cy="231.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="897.5" cy="230.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="897.5" y="233.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">38</text>
+  <circle cx="961.6" cy="168.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="960.5" cy="167.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="960.5" y="170.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">39</text>
+  <circle cx="835.6" cy="231.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="834.5" cy="230.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <circle cx="834.5" cy="230.0" r="15.4" fill="none" stroke="#16a34a" stroke-width="2.6"/>
+  <text x="834.5" y="233.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">40</text>
+  <circle cx="804.1" cy="231.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="803.0" cy="230.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="803.0" y="233.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">41</text>
+  <circle cx="804.1" cy="200.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="803.0" cy="198.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <text x="803.0" y="202.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">42</text>
+  <circle cx="772.6" cy="168.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="771.5" cy="167.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="771.5" y="170.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">43</text>
+  <circle cx="835.6" cy="200.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="834.5" cy="198.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <circle cx="834.5" cy="198.5" r="15.4" fill="none" stroke="#16a34a" stroke-width="2.6"/>
+  <text x="834.5" y="202.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">44</text>
+  <circle cx="898.6" cy="200.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="897.5" cy="198.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="897.5" y="202.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">45</text>
+  <circle cx="835.6" cy="294.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="834.5" cy="293.0" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <circle cx="834.5" cy="293.0" r="15.4" fill="none" stroke="#16a34a" stroke-width="2.6"/>
+  <text x="834.5" y="296.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">46</text>
+  <circle cx="804.1" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="803.0" cy="324.5" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="803.0" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">47</text>
+  <circle cx="835.6" cy="263.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="834.5" cy="261.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <circle cx="834.5" cy="261.5" r="15.4" fill="none" stroke="#16a34a" stroke-width="2.6"/>
+  <text x="834.5" y="265.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">48</text>
+  <circle cx="835.6" cy="168.8" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="834.5" cy="167.0" r="13.6" fill="url(#sb)" stroke="#08090b" stroke-width="0.9"/>
+  <text x="834.5" y="170.8" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#f4f1ea">49</text>
+  <circle cx="835.6" cy="326.3" r="13.6" fill="#160e04" fill-opacity="0.34"/>
+  <circle cx="834.5" cy="324.5" r="13.6" fill="url(#sw)" stroke="#8f8779" stroke-width="0.9"/>
+  <circle cx="834.5" cy="324.5" r="15.4" fill="none" stroke="#16a34a" stroke-width="2.6"/>
+  <text x="834.5" y="328.3" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1d20">50</text>
+  <circle cx="834.5" cy="324.5" r="17.9" fill="none" stroke="#e85d4a" stroke-width="2.4"/>
 </svg>
