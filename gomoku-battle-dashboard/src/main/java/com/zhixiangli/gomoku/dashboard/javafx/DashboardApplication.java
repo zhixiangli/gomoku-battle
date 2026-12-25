@@ -28,7 +28,7 @@ public class DashboardApplication extends Application {
         final Scene scene = new Scene(fxmlLoader.load());
         scene.getStylesheets().add(getClass().getResource("/gomoku_style.css").toExternalForm());
 
-        final String title = String.format("ALPHA GOMOKU (©%d LI ZHIXIANG)", Calendar.getInstance().get(Calendar.YEAR));
+        final String title = String.format("Gomoku Battle (©%d LI ZHIXIANG)", Calendar.getInstance().get(Calendar.YEAR));
         primaryStage.setTitle(title);
         primaryStage.setScene(scene);
         primaryStage.setResizable(true);
