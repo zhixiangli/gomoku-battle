@@ -1,0 +1,55 @@
+name: Demo Web Tests
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    paths:
+      - 'web/**'
+      - '.github/workflows/demo-test.yml'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'web/**'
+      - '.github/workflows/demo-test.yml'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-demo:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Check headless browser availability
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
+            echo "google-chrome or chromium is required for browser tests" >&2
+            exit 1
+          fi
+          (google-chrome --version || chromium --version)
+
+      - name: Verify no committed PNG binaries in web/
+        run: |
+          if [ -n "$(find web -type f -name '*.png')" ]; then
+            echo "Found unexpected PNG files under web/:" >&2
+            find web -type f -name '*.png' >&2
+            exit 1
+          fi
+
+      - name: Build static site and render dist/og.png
+        run: node web/build.mjs
+
+      - name: Run parser, SEO, and headless Chrome tests
+        run: node --test --test-concurrency=1 web/tests/replay.test.mjs web/tests/seo.test.mjs web/tests/browser.test.mjs
