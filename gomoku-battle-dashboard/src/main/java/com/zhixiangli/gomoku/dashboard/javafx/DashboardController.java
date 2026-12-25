@@ -114,11 +114,15 @@ public class DashboardController {
         announcementArea.setText(getAnnouncementText(ChessState.GAME_READY));
     }
 
-    private String getAnnouncementText(final ChessState chessState) {
-        if (ChessState.GAME_READY == chessState) {
-            return "Click board or NEW GAME to start";
-        }
-        return chessState.name();
+    static String getAnnouncementText(final ChessState chessState) {
+        return switch (chessState) {
+            case GAME_READY -> "Click board or NEW GAME to start";
+            case GAME_ON -> "Game in progress";
+            case BLACK_WIN -> "Black wins";
+            case WHITE_WIN -> "White wins";
+            case GAME_DRAW -> "Draw";
+            case AGENT_FAILURE -> "Agent failed — check log for details";
+        };
     }
 
     private void initializeGridPane() throws IOException {
