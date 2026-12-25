@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 
 import java.awt.Point;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -55,7 +56,11 @@ public class ConsoleMaster implements AutoCloseable {
     private volatile long activeGameId = -1;
 
     public ConsoleMaster(final String playProperties) throws IOException {
-        this(playProperties, ChessboardService.getInstance(), ConsoleProcess::new);
+        this(playProperties, ConsoleProcess.DEFAULT_RESPONSE_TIMEOUT);
+    }
+
+    public ConsoleMaster(final String playProperties, final Duration responseTimeout) throws IOException {
+        this(playProperties, ChessboardService.getInstance(), command -> new ConsoleProcess(command, responseTimeout));
     }
 
     ConsoleMaster(final String playProperties, final ChessboardService chessboardService,
