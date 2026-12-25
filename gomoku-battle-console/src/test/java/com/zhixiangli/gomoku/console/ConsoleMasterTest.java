@@ -1,12 +1,15 @@
 package com.zhixiangli.gomoku.console;
 
 import com.zhixiangli.gomoku.console.common.ConsoleProcess;
+import com.zhixiangli.gomoku.console.common.FakeAgentMain;
+import com.zhixiangli.gomoku.console.common.PlayerProperties;
 import com.zhixiangli.gomoku.core.chessboard.ChessState;
+import com.zhixiangli.gomoku.core.chessboard.ChessType;
 import com.zhixiangli.gomoku.core.service.ChessboardService;
 import org.junit.Test;
 
+import java.nio.file.Path;
 import java.time.Duration;
-import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -18,24 +21,30 @@ import static org.junit.Assert.assertTrue;
 
 public class ConsoleMasterTest {
 
+    private String resourcePath(final String name) throws Exception {
+        return Path.of(getClass().getClassLoader().getResource(name).toURI()).toString();
+    }
+
     @Test
     public void closeStopsAgentsAndDetachesTheGameListener() throws Exception {
         final ChessboardService chessboardService = ChessboardService.getInstance();
         final CountDownLatch processCreated = new CountDownLatch(1);
         final AtomicInteger processCount = new AtomicInteger();
         final AtomicReference<ConsoleProcess> processReference = new AtomicReference<>();
-        final String configPath = getClass().getClassLoader().getResource("ai_player.properties").getPath();
+        final String configPath = resourcePath("ai_player.properties");
 
         final ConsoleMaster master = new ConsoleMaster(configPath, chessboardService, command -> {
             processCount.incrementAndGet();
-            final ConsoleProcess process = new ConsoleProcess(List.of("sleep", "10"), Duration.ofSeconds(1));
+            final ConsoleProcess process = new ConsoleProcess(FakeAgentMain.command("sleep", "10000"),
+                    Duration.ofSeconds(10));
             processReference.set(process);
             processCreated.countDown();
             return process;
         });
         try {
+            PlayerProperties.setPlayer(ChessType.BLACK, PlayerProperties.requireAgent("alphabeta"));
             chessboardService.restart();
-            assertTrue("Expected the black agent to be started", processCreated.await(1, TimeUnit.SECONDS));
+            assertTrue("Expected the black agent to be started", processCreated.await(5, TimeUnit.SECONDS));
 
             final ConsoleProcess process = processReference.get();
             assertTrue(process.isAlive());
@@ -53,14 +62,14 @@ public class ConsoleMasterTest {
     @Test
     public void invalidAgentResponseFailsTheCurrentGame() throws Exception {
         final ChessboardService chessboardService = ChessboardService.getInstance();
-        final String configPath = getClass().getClassLoader().getResource("ai_player.properties").getPath();
+        final String configPath = resourcePath("ai_player.properties");
 
         try (ConsoleMaster master = new ConsoleMaster(configPath, chessboardService, command ->
-                new ConsoleProcess(List.of("sh", "-c",
-                        "read request; echo '{\"rowIndex\":15,\"columnIndex\":0}'"), Duration.ofSeconds(1)))) {
+                new ConsoleProcess(FakeAgentMain.command("invalid-move"), Duration.ofSeconds(10)))) {
+            PlayerProperties.setPlayer(ChessType.BLACK, PlayerProperties.requireAgent("alphabeta"));
             chessboardService.restart();
 
-            final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
             while ((chessboardService.getChessState() != ChessState.AGENT_FAILURE)
                     && (System.nanoTime() < deadline)) {
                 Thread.sleep(10);

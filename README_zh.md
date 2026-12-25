@@ -15,15 +15,14 @@ Gomoku Battle 是一个基于 Apache-2.0 协议的 Java / Python 五子棋 AI �
 
 `./build.sh` 会调用仓库内置的 Maven Wrapper（`./mvnw --batch-mode clean package`；若 `./mvnw` 不可执行则回退到 `PATH` 中的 `mvn`），运行测试并将可执行的 `dashboard`、`console`、`alphabetasearch` fat JAR 复制到 `bin/`。
 
-> **关于 `battle.properties` 的说明：** `PlayerProperties` 目前在启动时要求 `agent.alphabeta.cmd` 与 `agent.alphazero.cmd` **两者均不能为空**。子进程采用延迟启动，仅在对应执棋方首次需要落子时才会创建。
+> **关于 `battle.properties` 的说明：** 可通过 `agent.<id>.cmd`（必填）与可选的 `agent.<id>.name` 注册任意数量的命名智能体。AlphaZero 为可选项（仅使用 Java 时可注释或省略）。子进程采用延迟启动，仅在对应执棋方首次需要落子时才会创建。
 
 ### 方案 A — 仅使用 Java（人机对弈 Alpha-Beta）
 
 环境要求：
 - Java **25**（版本固定在 `.java-version` 中）
-- Maven Wrapper（内置可执行 `./mvnw`，自动使用 Apache Maven 3.9.16；若不可执行则回退到 `PATH` 中的 `mvn` 3.9+）
-- POSIX Shell（`sh` / `bash`）
-- Python **3.9+**（若使用下方内置的 `examples/random_bot.py` 作为占位命令）
+- Maven Wrapper（Linux/macOS 使用 `./mvnw`，Windows 使用 `mvnw.cmd`，自动使用 Apache Maven 3.9.16；若不可执行则回退到 `PATH` 中的 `mvn` 3.9+）
+- Linux/macOS 使用 Bash（`build.sh`、`battle.sh`），Windows 使用 PowerShell 5.1+（`battle.ps1`）
 
 1. 克隆并构建（无需初始化 AlphaZero 子模块）：
 
@@ -33,31 +32,30 @@ cd gomoku-battle
 ./build.sh
 ```
 
-2. 创建本地配置文件，将 `agent.alphazero.cmd` 指向轻量占位命令（例如 [`examples/random_bot.py`](examples/random_bot.py)，无需 PyTorch 或子模块）：
+Windows PowerShell：
 
-```bash
-cat <<'EOF' > battle-local.properties
-agent.alphabeta.cmd=java -jar bin/gomoku-battle-alphabetasearch-0.0.1-SNAPSHOT-jar-with-dependencies.jar
-agent.alphazero.cmd=python3 examples/random_bot.py
-EOF
+```powershell
+.\mvnw.cmd --batch-mode clean package
+New-Item -ItemType Directory -Force -Path bin | Out-Null
+Copy-Item -Force gomoku-battle-*\target\gomoku-battle-*-jar-with-dependencies.jar bin\
 ```
 
-3. 启动 JavaFX 界面（跳过 `-p`，该参数仅用于检查 AlphaZero 适配器）：
+2. 直接使用 `battle.properties` 启动 JavaFX 界面（跳过 `-p`，该参数仅用于检查 AlphaZero 适配器）：
 
 ```bash
-./battle.sh -c battle-local.properties
+./battle.sh -c battle.properties
 ```
 
-界面启动后，黑方默认为 **Alpha-Beta Search**，白方默认为 **AlphaZero**。在下拉菜单中将双方分别切换为 **Human** 与 **Alpha-Beta Search**，点击棋盘即可开始对弈。也可以直接通过命令行验证占位机器人：
+Windows PowerShell：
+
+```powershell
+.\battle.ps1 -c battle.properties
+```
+
+界面默认黑方为 **Human**、白方为 **Alpha-Beta Search**，无需初始化 AlphaZero 即可直接点击棋盘对弈。也可以用 `scripts/verify_agent.py` 验证示例机器人的协议兼容性：
 
 ```bash
-printf '{"command":"NEXT_BLACK","rows":15,"columns":15,"chessboard":"B[96];W[a5];B[a4];W[95]"}\n' | python3 examples/random_bot.py
-```
-
-输出示例（实际坐标会在 `0..14` 的空位中随机选择）：
-
-```json
-{"rowIndex":7,"columnIndex":7}
+python3 scripts/verify_agent.py python3 examples/greedy_bot.py
 ```
 
 ### 方案 B — 启用 AlphaZero
@@ -90,43 +88,62 @@ AlphaZero preflight passed: <repo-path>/alphazero-board-games/./gomoku_15_15/dat
 Battle preflight passed
 ```
 
-2. 无界面（headless）模式运行：
+2. 无界面（headless）对局与锦标赛模式：
 
 ```bash
-./battle.sh -d -c battle.properties
+./battle.sh -d -c battle.properties --games 10 --black alphabeta --white alphazero --swap-sides --timeout-ms 120000 --log-out log/match.jsonl
 ```
 
-无界面模式会直接启动 `ConsoleBootstrap`，由黑方（`agent.alphabeta.cmd`）对阵白方（`agent.alphazero.cmd`），每次分出胜负或和棋后自动开新局，按 `Ctrl+C` 停止。
+指定 `--games` 后，程序会运行 `N` 局，向 `stdout` 输出 Markdown Elo 积分榜（初始 1500、K=32；日志输出至 `stderr` 与 `log/gomoku-battle-console.log`），向 `--log-out` 逐行写入 JSONL 对局记录；发生 `AGENT_FAILURE` 时判失败方负并计入 Elo，最终以退出码 `0` 正常退出。若不传锦标赛参数直接运行 `./battle.sh -d -c battle.properties`，则会循环对弈直到 `Ctrl+C` 或遇到 `AGENT_FAILURE` 后正常退出（返回 `0`）。
 
 ### 启动脚本参数与配置
 
-`./battle.sh` 支持的参数：
+`./battle.sh`（Linux/macOS）与 `.\battle.ps1`（Windows）支持的参数：
 - `-c VALUE`：指定玩家配置文件路径（必填）
 - `-d`：无界面运行 `gomoku-battle-console`
 - `-p`：校验 AlphaZero 环境配置后退出
 - `-h`：显示帮助信息
 
+无界面锦标赛参数（与 `-d` 配合使用）：
+- `--games N`：对局数（传入其他锦标赛参数但未指定 `--games` 时默认为 `1`）
+- `--black AGENT` / `--white AGENT`：黑方与白方智能体 id 或名称（默认 `alphabeta` 对阵 `alphazero` 或前两个已配置 AI）
+- `--swap-sides`：每局交替黑白先后手
+- `--timeout-ms MS`：单步响应超时毫秒数（默认 `120000`）
+- `--log-out PATH`：逐局写入 JSONL 记录：
+  `{"game":1,"black":"...","white":"...","result":"BLACK_WIN|WHITE_WIN|GAME_DRAW|AGENT_FAILURE","winner":"...","sgf":"B[77];W[00];..."}`
+
 默认 [`battle.properties`](battle.properties)：
 
 ```properties
+agent.alphabeta.name=Alpha-Beta Search
 agent.alphabeta.cmd=java -jar bin/gomoku-battle-alphabetasearch-0.0.1-SNAPSHOT-jar-with-dependencies.jar
+
+agent.alphazero.name=AlphaZero
 agent.alphazero.cmd=uv run --project alphazero-board-games python gomoku-battle-alphazero/alphazero_adapter.py --simulation-num=5000
+
+# 可选示例机器人（取消注释即可启用）：
+# agent.random.name=Random Bot
+# agent.random.cmd=python3 examples/random_bot.py
+# agent.greedy.name=Greedy Bot
+# agent.greedy.cmd=python3 examples/greedy_bot.py
 ```
 
-- `agent.alphabeta.cmd`：选择 **Alpha-Beta Search** 时执行的启动命令。
-- `agent.alphazero.cmd`：选择 **AlphaZero** 时执行的启动命令（可通过 `--simulation-num=<N>` 调整每步 MCTS 模拟次数，默认 `5000`）。适配器日志写入 `log/alphazero.log`（每次运行覆盖）。
-- 在图形界面中，黑方和白方可独立选择 **Human**、**Alpha-Beta Search** 或 **AlphaZero**；切换任一方会立即重新开始一局。
+- `agent.<id>.cmd`（每个 id 必填）：该智能体的启动命令（`human` 为保留 id）。
+- `agent.<id>.name`（可选）：界面与积分榜显示名称（`alphabeta` 默认 `Alpha-Beta Search`，`alphazero` 默认 `AlphaZero`，其余默认使用 `<id>`）。
+- `alphazero_adapter.py` 支持 `--simulation-num=<N>`、`--checkpoint=<前缀或.pt文件>` 与 `--preflight`，日志写入 `log/alphazero.log`。
+- 在图形界面中，黑方和白方可独立选择 **Human** 或任意已配置智能体；切换任一方会立即重新开始一局。
 
 ## 项目模块
 
 | 模块 | 说明 |
 |---|---|
-| `gomoku-battle-core` | 15×15 棋盘模型、无禁手胜负/和棋裁判（`GameReferee`）、棋型工具与十六进制着法格式化器（`GomokuFormatter`） |
-| `gomoku-battle-console` | 对局协调器（`ConsoleMaster`）、无界面入口（`ConsoleBootstrap`）、stdio 进程管理（`ConsoleProcess`）与 NDJSON 协议解析 |
+| `gomoku-battle-core` | 15×15 棋盘模型、无禁手胜负/和棋裁判（`GameReferee`）、棋型工具、基于标准监听器的服务（无 JavaFX 依赖）与十六进制着法格式化器（`GomokuFormatter`） |
+| `gomoku-battle-console` | 对局协调器（`ConsoleMaster`）、无界面锦标赛入口（`ConsoleBootstrap`）、Elo 积分榜、stdio 进程管理（`ConsoleProcess`）与 NDJSON 协议解析（无 JavaFX 依赖） |
 | `gomoku-battle-dashboard` | JavaFX 桌面界面，支持实时展示棋局与切换双方玩家 |
-| `gomoku-battle-alphabetasearch` | 内置 Java Alpha-Beta Search 基准智能体（`AlphaBetaSearchAgent`，搜索深度 7，取距已有棋子距离 2 以内的前 10 个候选点） |
+| `gomoku-battle-alphabetasearch` | 内置 Java Alpha-Beta Search 基准智能体（`AlphaBetaSearchAgent`，搜索深度 7，取距已有棋子距离 2 以内的前 10 个候选点；无 JavaFX 依赖） |
 | `gomoku-battle-alphazero` | Python 适配器（`alphazero_adapter.py`），将 [zhixiangli/alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games)（MCTS + 神经网络）接入 stdio JSON 协议 |
-| `examples` | 最小示例智能体（[`examples/random_bot.py`](examples/random_bot.py)），仅依赖 Python 3 标准库 |
+| `examples` | 仅依赖 Python 3 标准库的示例智能体：[`random_bot.py`](examples/random_bot.py)、[`greedy_bot.py`](examples/greedy_bot.py)、[`llm_bot.py`](examples/llm_bot.py)（BYOK） |
+| `scripts` | 协议合规校验脚本（[`verify_agent.py`](scripts/verify_agent.py)） |
 
 ## AI 智能体协议（stdio NDJSON）
 
@@ -178,7 +195,7 @@ agent.alphazero.cmd=uv run --project alphazero-board-games python gomoku-battle-
 
 ### 子进程生命周期与超时
 
-- **启动方式：** `ConsoleProcess` 通过 `sh -c "exec <command>"` 启动智能体命令。
+- **启动方式：** `ConsoleProcess` 在 Unix 上通过 `sh -c "exec <command>"`、在 Windows 上通过 `cmd.exe /c <command>` 启动智能体命令。
 - **延迟启动、单局常驻：** 子进程在其执棋方首次需要落子时启动，并在当前对局内持续存活，复用同一进程处理后续回合。
 - **按命令字符串复用：** `ConsoleMaster` 以完整命令字符串为键缓存进程。若黑白双方配置了相同命令（镜像对弈），同一个进程会同时收到 `NEXT_BLACK` 与 `NEXT_WHITE` 请求，因此每回合都应根据 `command` 和 `chessboard` 决策，而不要缓存固定执棋颜色。
 - **新局重启：** 开始新对局时，平台会先关闭所有运行中的智能体子进程，随后按需重新拉起。
@@ -198,10 +215,12 @@ agent.alphazero.cmd=uv run --project alphazero-board-games python gomoku-battle-
 | 智能体 | 语言 | 入口文件 | 说明 |
 |---|---|---|---|
 | Random Bot | Python 3.9+（标准库） | [`examples/random_bot.py`](examples/random_bot.py) | 约 33 行的入门示例，解析 `B[rc];W[rc]` 并随机选择空位 |
+| Greedy Bot | Python 3.9+（标准库） | [`examples/greedy_bot.py`](examples/greedy_bot.py) | 必胜/必防判断 + 活/冲棋型启发式评分与中心优先 |
+| LLM Bot (BYOK) | Python 3.9+（标准库） | [`examples/llm_bot.py`](examples/llm_bot.py) | 兼容 OpenAI Chat Completions API 的自备密钥模板（`OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL`） |
 | Alpha-Beta Search | Java | [`AlphaBetaSearchAgent.java`](gomoku-battle-alphabetasearch/src/main/java/com/zhixiangli/gomoku/alphabetasearch/AlphaBetaSearchAgent.java) | 继承 `ConsoleAgent` 的内置基准智能体 |
-| AlphaZero | Python 3 | [`alphazero_adapter.py`](gomoku-battle-alphazero/alphazero_adapter.py) | [alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games) 适配器（支持 `--simulation-num`、`--preflight`） |
+| AlphaZero | Python 3 | [`alphazero_adapter.py`](gomoku-battle-alphazero/alphazero_adapter.py) | [alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games) 适配器（支持 `--simulation-num`、`--checkpoint`、`--preflight`） |
 
-如需接入自定义机器人，可在 `battle.properties` 中替换任一启动命令（例如 `agent.alphazero.cmd=python3 examples/random_bot.py`），并在界面下拉菜单中选择对应槽位。
+如需接入自定义机器人，可在 `battle.properties` 中新增 `agent.<id>.name` 与 `agent.<id>.cmd`，使用 `python3 scripts/verify_agent.py <命令>` 校验协议，再在界面下拉菜单或 `--black` / `--white` 参数中选择。
 
 ## 运行测试
 
@@ -223,7 +242,7 @@ Python 适配器测试（需先初始化 `alphazero-board-games` 子模块并安
 pytest --ignore=alphazero-board-games
 ```
 
-GitHub Actions CI（`.github/workflows/ci.yml`）会在每次 Pull Request 以及推送到 `master` / `main` 时执行以下检查：校验 `./mvnw` 可执行并运行 `./build.sh`（测试、打包并验证 `bin/gomoku-battle-{dashboard,console,alphabetasearch}-*-jar-with-dependencies.jar`）、校验 `mvnw`、`build.sh` 和 `battle.sh` 的 `100755` 可执行权限、执行语法检查（`sh -n mvnw` 与 `bash -n build.sh battle.sh`）、运行 `./battle.sh` 冒烟测试（`-h` 与缺失配置报错），以及运行 `python -m pytest --ignore=alphazero-board-games`。
+GitHub Actions CI（`.github/workflows/ci.yml`）在 `ubuntu-latest`、`macos-latest` 与 `windows-latest` 上运行跨平台矩阵（Java 构建打包、校验无界面 JAR 不包含 JavaFX 类、脚本语法与冒烟测试、标准库 Python 测试、`verify_agent.py` 校验 `random_bot.py` 与 `greedy_bot.py`、以及 2 局无界面锦标赛冒烟测试），并单独在 `ubuntu-latest` 上运行 `alphazero` 任务以初始化子模块并执行 `python -m pytest --ignore=alphazero-board-games`。
 
 ## 与同类项目对比
 
@@ -236,17 +255,15 @@ GitHub Actions CI（`.github/workflows/ci.yml`）会在每次 Pull Request 以�
 
 ## 不适用场景 / 当前限制
 
-- **固定双槽位配置：** `battle.properties` 目前要求同时填写 `agent.alphabeta.cmd` 与 `agent.alphazero.cmd`，暂不支持动态注册任意命名的智能体列表。
-- **暂无锦标赛管理与 Elo 计算：** 无界面模式（`battle.sh -d`）会一直循环直到按 `Ctrl+C`（遇到 `AGENT_FAILURE` 会停止并等待退出），尚未支持 `--games` 局数限制、交换先后手、战绩导出或 Elo 评分。
 - **仅支持 15×15 无禁手：** 棋盘固定为 15×15，规则为 `>= 5` 无禁手；如需 Renju 禁手、标准恰好五子、Caro、Swap2 或自定义棋盘尺寸，请使用 Piskvork 或 Rapfi。
 - **不兼容 Gomocup 协议：** 智能体使用自定义 stdio NDJSON 协议，而非 Piskvork/Gomocup 协议；现有 Gomocup 引擎需额外编写适配层。
-- **依赖 POSIX Shell：** `ConsoleProcess` 通过 `sh -c "exec ..."` 启动命令，且辅助脚本（`build.sh`、`battle.sh`）为 Bash；暂不支持原生 Windows。
+- **双人对战锦标赛 CLI：** `--black` 与 `--white` 支持双方多局对战（可配 `--swap-sides`），暂未内置多人循环赛或瑞士轮赛制调度。
 
 ## 常见问题（FAQ）
 
 ### 能否只用 Java 运行（不安装 PyTorch 或拉取 AlphaZero 子模块）？
 
-可以。按上方方案 A 克隆并执行 `./build.sh`，将 `battle.properties` 复制一份并把 `agent.alphazero.cmd` 设为 `python3 examples/random_bot.py` 之类的轻量占位命令（因 `PlayerProperties` 要求两个键都非空），然后运行 `./battle.sh -c battle-local.properties` 并在界面中选择 **Human** 与 **Alpha-Beta Search**。
+可以。按上方方案 A 克隆并构建（Unix 运行 `./build.sh`，Windows 运行 `mvnw.cmd`），直接执行 `./battle.sh -c battle.properties`（或 `.\battle.ps1 -c battle.properties`）即可。AlphaZero 为可选项，界面默认黑方为 **Human**、白方为 **Alpha-Beta Search**。
 
 ### 为什么我的标准 SGF 解析器无法解析 `chessboard` 字段？
 
@@ -254,7 +271,7 @@ GitHub Actions CI（`.github/workflows/ci.yml`）会在每次 Pull Request 以�
 
 ### 如何接入其他语言编写的自定义机器人？
 
-编写一个可执行程序：每回合从 `stdin` 读取一行 JSON，向 `stdout` 打印 `{"rowIndex":r,"columnIndex":c}\n` 并立即 flush。在 `battle.properties` 中把 `agent.alphabeta.cmd` 或 `agent.alphazero.cmd` 改为你的启动命令，在界面中选中对应槽位即可。最小 Python 示例见 [`examples/random_bot.py`](examples/random_bot.py)。
+编写一个可执行程序：每回合从 `stdin` 读取一行 JSON，向 `stdout` 打印 `{"rowIndex":r,"columnIndex":c}\n` 并立即 flush。在 `battle.properties` 中添加 `agent.<id>.name` 与 `agent.<id>.cmd`，通过 `python3 scripts/verify_agent.py <命令>` 校验后即可在界面或 `--black` / `--white` 中选中。示例见 [`examples/random_bot.py`](examples/random_bot.py) 与 [`examples/greedy_bot.py`](examples/greedy_bot.py)。
 
 ### 为什么我的机器人在输出第一步后卡住了？
 

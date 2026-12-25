@@ -77,17 +77,6 @@
 			<artifactId>gson</artifactId>
 			<version>2.15.0</version>
 		</dependency>
-		<!-- OpenJFX dependencies for Java 25+ -->
-		<dependency>
-			<groupId>org.openjfx</groupId>
-			<artifactId>javafx-controls</artifactId>
-			<version>${javafx.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>org.openjfx</groupId>
-			<artifactId>javafx-fxml</artifactId>
-			<version>${javafx.version}</version>
-		</dependency>
 	</dependencies>
 
 	<build>

@@ -15,15 +15,14 @@ Gomoku Battle is an Apache-2.0 Java and Python Gomoku (five-in-a-row) AI arena t
 
 `./build.sh` runs the bundled Maven Wrapper (`./mvnw --batch-mode clean package`, falling back to `mvn` on `PATH` if `./mvnw` is not executable), executing tests and copying the runnable `dashboard`, `console`, and `alphabetasearch` fat JARs into `bin/`.
 
-> **Note on `battle.properties`:** `PlayerProperties` currently requires **both** `agent.alphabeta.cmd` and `agent.alphazero.cmd` to be non-blank at startup. Subprocesses are spawned lazily on the first turn a side is asked to move.
+> **Note on `battle.properties`:** Configure any number of named agents with `agent.<id>.cmd` (required) and optional `agent.<id>.name`. AlphaZero is optional (comment it out or omit it for Java-only setups). Subprocesses are spawned lazily on the first turn a side is asked to move.
 
 ### Option A — Java-only (Human vs Alpha-Beta)
 
 Prerequisites:
 - Java **25** (pinned in `.java-version`)
-- Maven Wrapper (`./mvnw`, bundled and executable; uses Apache Maven 3.9.16 automatically, falling back to `mvn` 3.9+ on `PATH`)
-- POSIX shell (`sh` / `bash`)
-- Python **3.9+** (if using the bundled `examples/random_bot.py` placeholder below)
+- Maven Wrapper (`./mvnw` on Linux/macOS, `mvnw.cmd` on Windows; uses Apache Maven 3.9.16 automatically, falling back to `mvn` 3.9+ on `PATH`)
+- Bash (`build.sh`, `battle.sh`) on Linux/macOS, or PowerShell 5.1+ (`battle.ps1`) on Windows
 
 1. Clone and build without the AlphaZero submodule:
 
@@ -33,31 +32,30 @@ cd gomoku-battle
 ./build.sh
 ```
 
-2. Create a local config file that satisfies `agent.alphazero.cmd` with a lightweight placeholder such as [`examples/random_bot.py`](examples/random_bot.py) (no PyTorch or submodule required):
+On Windows PowerShell:
 
-```bash
-cat <<'EOF' > battle-local.properties
-agent.alphabeta.cmd=java -jar bin/gomoku-battle-alphabetasearch-0.0.1-SNAPSHOT-jar-with-dependencies.jar
-agent.alphazero.cmd=python3 examples/random_bot.py
-EOF
+```powershell
+.\mvnw.cmd --batch-mode clean package
+New-Item -ItemType Directory -Force -Path bin | Out-Null
+Copy-Item -Force gomoku-battle-*\target\gomoku-battle-*-jar-with-dependencies.jar bin\
 ```
 
-3. Launch the JavaFX dashboard (skip `-p`, which only checks the AlphaZero adapter):
+2. Launch the JavaFX dashboard directly with `battle.properties` (skip `-p`, which only checks the AlphaZero adapter):
 
 ```bash
-./battle.sh -c battle-local.properties
+./battle.sh -c battle.properties
 ```
 
-In the dashboard dropdowns, Black defaults to **Alpha-Beta Search** and White defaults to **AlphaZero**. Select **Human** and **Alpha-Beta Search** (for example, switch Black to **Human** and White to **Alpha-Beta Search**), then click the board to play. You can also test the placeholder bot directly without launching the UI:
+On Windows PowerShell:
+
+```powershell
+.\battle.ps1 -c battle.properties
+```
+
+The dashboard defaults to **Human** (Black) vs **Alpha-Beta Search** (White), so you can click the board and play immediately without initializing AlphaZero. You can also test a Python starter bot directly or verify protocol compliance with `scripts/verify_agent.py`:
 
 ```bash
-printf '{"command":"NEXT_BLACK","rows":15,"columns":15,"chessboard":"B[96];W[a5];B[a4];W[95]"}\n' | python3 examples/random_bot.py
-```
-
-Example output (exact coordinates vary randomly across unoccupied cells in `0..14`):
-
-```json
-{"rowIndex":7,"columnIndex":7}
+python3 scripts/verify_agent.py python3 examples/greedy_bot.py
 ```
 
 ### Option B — With AlphaZero
@@ -90,43 +88,62 @@ AlphaZero preflight passed: <repo-path>/alphazero-board-games/./gomoku_15_15/dat
 Battle preflight passed
 ```
 
-2. Run in headless mode (no JavaFX UI):
+2. Run headless matches or tournaments (no JavaFX UI):
 
 ```bash
-./battle.sh -d -c battle.properties
+./battle.sh -d -c battle.properties --games 10 --black alphabeta --white alphazero --swap-sides --timeout-ms 120000 --log-out log/match.jsonl
 ```
 
-Headless mode starts `ConsoleBootstrap` immediately with Black = `agent.alphabeta.cmd` and White = `agent.alphazero.cmd`, automatically restarting after each win or draw until stopped with `Ctrl+C`.
+When `--games` is set, the runner plays `N` games, prints a Markdown Elo scoreboard (initial 1500, K=32) to `stdout` (logs go to `stderr` and `log/gomoku-battle-console.log`), writes one JSONL record per game to `--log-out`, counts `AGENT_FAILURE` as a forfeit loss for the failing side, and exits `0` cleanly. Running `./battle.sh -d -c battle.properties` with no tournament flags loops until `Ctrl+C` or `AGENT_FAILURE` (exiting `0` cleanly instead of hanging).
 
 ### Launch Script Options & Configuration
 
-`./battle.sh` accepts:
+`./battle.sh` (Linux/macOS) and `.\battle.ps1` (Windows) accept:
 - `-c VALUE`: path to the player properties file (required)
 - `-d`: run `gomoku-battle-console` without the JavaFX UI
 - `-p`: run AlphaZero preflight validation and exit
 - `-h`: display usage help
 
+Headless tournament options (forwarded when `-d` is set):
+- `--games N`: number of games to play (defaults to `1` when another tournament flag is provided)
+- `--black AGENT` / `--white AGENT`: agent id or display name (defaults to `alphabeta` vs `alphazero`, or the first configured AI agents)
+- `--swap-sides`: alternate Black and White each game
+- `--timeout-ms MS`: per-move agent response timeout in milliseconds (default: `120000`)
+- `--log-out PATH`: write one JSONL record per completed game:
+  `{"game":1,"black":"...","white":"...","result":"BLACK_WIN|WHITE_WIN|GAME_DRAW|AGENT_FAILURE","winner":"...","sgf":"B[77];W[00];..."}`
+
 Default [`battle.properties`](battle.properties):
 
 ```properties
+agent.alphabeta.name=Alpha-Beta Search
 agent.alphabeta.cmd=java -jar bin/gomoku-battle-alphabetasearch-0.0.1-SNAPSHOT-jar-with-dependencies.jar
+
+agent.alphazero.name=AlphaZero
 agent.alphazero.cmd=uv run --project alphazero-board-games python gomoku-battle-alphazero/alphazero_adapter.py --simulation-num=5000
+
+# Optional example bots (uncomment to enable):
+# agent.random.name=Random Bot
+# agent.random.cmd=python3 examples/random_bot.py
+# agent.greedy.name=Greedy Bot
+# agent.greedy.cmd=python3 examples/greedy_bot.py
 ```
 
-- `agent.alphabeta.cmd`: shell command launched when a side is set to **Alpha-Beta Search**.
-- `agent.alphazero.cmd`: shell command launched when a side is set to **AlphaZero** (pass `--simulation-num=<N>` to adjust MCTS simulations per move; default is `5000`). The adapter writes its own logs to `log/alphazero.log` (overwritten each run).
-- In the dashboard UI, each side (Black and White) can be set independently to **Human**, **Alpha-Beta Search**, or **AlphaZero**. Changing either selector immediately starts a new game.
+- `agent.<id>.cmd` (required per id): shell command launched for that agent (`human` is reserved).
+- `agent.<id>.name` (optional): display label in the dashboard and scoreboard (defaults to `Alpha-Beta Search` for `alphabeta`, `AlphaZero` for `alphazero`, or `<id>`).
+- `alphazero_adapter.py` accepts `--simulation-num=<N>`, `--checkpoint=<prefix-or-.pt>`, and `--preflight`. Logs are written to `log/alphazero.log`.
+- In the dashboard UI, each side (Black and White) can be set independently to **Human** or any configured agent. Changing either selector immediately starts a new game.
 
 ## Project Modules
 
 | Module | Description |
 |---|---|
-| `gomoku-battle-core` | 15×15 board model, freestyle win/draw referee (`GameReferee`), pattern utilities, and hex history formatter (`GomokuFormatter`) |
-| `gomoku-battle-console` | Match coordinator (`ConsoleMaster`), headless runner (`ConsoleBootstrap`), stdio process wrapper (`ConsoleProcess`), and NDJSON protocol parser |
+| `gomoku-battle-core` | 15×15 board model, freestyle win/draw referee (`GameReferee`), pattern utilities, listener-based service (no JavaFX dependency), and hex history formatter (`GomokuFormatter`) |
+| `gomoku-battle-console` | Match coordinator (`ConsoleMaster`), headless tournament runner (`ConsoleBootstrap`), Elo scoreboard, stdio process wrapper (`ConsoleProcess`), and NDJSON protocol parser (no JavaFX dependency) |
 | `gomoku-battle-dashboard` | JavaFX desktop UI for visualizing games and choosing per-side players |
-| `gomoku-battle-alphabetasearch` | Built-in Java Alpha-Beta Search agent (`AlphaBetaSearchAgent`, depth 7, top 10 candidates within distance 2) |
+| `gomoku-battle-alphabetasearch` | Built-in Java Alpha-Beta Search agent (`AlphaBetaSearchAgent`, depth 7, top 10 candidates within distance 2; no JavaFX dependency) |
 | `gomoku-battle-alphazero` | Python adapter (`alphazero_adapter.py`) bridging [zhixiangli/alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games) (MCTS + neural network) to the stdio JSON protocol |
-| `examples` | Minimal starter agent ([`examples/random_bot.py`](examples/random_bot.py)) using only the Python 3 standard library |
+| `examples` | Starter agents using only the Python 3 standard library: [`random_bot.py`](examples/random_bot.py), [`greedy_bot.py`](examples/greedy_bot.py), and [`llm_bot.py`](examples/llm_bot.py) (BYOK) |
+| `scripts` | Protocol compliance verifier ([`verify_agent.py`](scripts/verify_agent.py)) |
 
 ## AI Agent Protocol (stdio NDJSON)
 
@@ -178,7 +195,7 @@ The returned cell must be unoccupied. Sample response:
 
 ### Subprocess Lifecycle & Timeouts
 
-- **Shell launch:** Each command runs via `sh -c "exec <command>"` in `ConsoleProcess`.
+- **Shell launch:** Each command runs via `sh -c "exec <command>"` on Unix or `cmd.exe /c <command>` on Windows in `ConsoleProcess`.
 - **Lazy, persistent per game:** A subprocess starts on the first turn its side needs a move and stays alive across all turns in that game.
 - **Shared by command string:** `ConsoleMaster` caches active processes keyed by the exact command string. If both sides use the same command (mirror match), a single process receives both `NEXT_BLACK` and `NEXT_WHITE` requests — inspect `command` and `chessboard` on every turn instead of caching a fixed color.
 - **Restart on new game:** Starting a new game closes all active agent subprocesses before spawning fresh ones for the next game.
@@ -198,10 +215,12 @@ The returned cell must be unoccupied. Sample response:
 | Agent | Language | Entry Point | Notes |
 |---|---|---|---|
 | Random Bot | Python 3.9+ (stdlib) | [`examples/random_bot.py`](examples/random_bot.py) | ~33-line starter bot decoding `B[rc];W[rc]` and picking a random empty cell |
+| Greedy Bot | Python 3.9+ (stdlib) | [`examples/greedy_bot.py`](examples/greedy_bot.py) | Immediate win/block plus open/half-open line scoring with center tie-breaking |
+| LLM Bot (BYOK) | Python 3.9+ (stdlib) | [`examples/llm_bot.py`](examples/llm_bot.py) | OpenAI-compatible Chat Completions template (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`) |
 | Alpha-Beta Search | Java | [`AlphaBetaSearchAgent.java`](gomoku-battle-alphabetasearch/src/main/java/com/zhixiangli/gomoku/alphabetasearch/AlphaBetaSearchAgent.java) | Built-in baseline extending `ConsoleAgent` |
-| AlphaZero | Python 3 | [`alphazero_adapter.py`](gomoku-battle-alphazero/alphazero_adapter.py) | Adapter for [alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games) (`--simulation-num`, `--preflight`) |
+| AlphaZero | Python 3 | [`alphazero_adapter.py`](gomoku-battle-alphazero/alphazero_adapter.py) | Adapter for [alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games) (`--simulation-num`, `--checkpoint`, `--preflight`) |
 
-To connect your own bot, replace either command in `battle.properties` (for example `agent.alphazero.cmd=python3 examples/random_bot.py`) and select the corresponding slot in the dashboard UI.
+To connect your own bot, add `agent.<id>.name` and `agent.<id>.cmd` in `battle.properties`, verify it with `python3 scripts/verify_agent.py <command>`, and select it in the dashboard UI or via `--black` / `--white`.
 
 ## Running Tests
 
@@ -223,7 +242,7 @@ Python adapter tests (requires the initialized `alphazero-board-games` submodule
 pytest --ignore=alphazero-board-games
 ```
 
-GitHub Actions CI (`.github/workflows/ci.yml`) runs on every pull request and push to `master` or `main`: checks that `./mvnw` is executable, runs `./build.sh` (test, package, and deploy `bin/gomoku-battle-{dashboard,console,alphabetasearch}-*-jar-with-dependencies.jar`), verifies `100755` executable mode on `mvnw`, `build.sh`, and `battle.sh`, runs syntax checks (`sh -n mvnw` and `bash -n build.sh battle.sh`), runs `./battle.sh` CLI smoke tests (`-h` and missing-config failure), and runs `python -m pytest --ignore=alphazero-board-games`.
+GitHub Actions CI (`.github/workflows/ci.yml`) runs a cross-platform matrix across `ubuntu-latest`, `macos-latest`, and `windows-latest` (Java build/package, check that headless JARs exclude JavaFX classes, script syntax/smoke checks, stdlib Python tests, `verify_agent.py` against `random_bot.py` and `greedy_bot.py`, and a 2-game headless tournament smoke test), plus an `alphazero` job on `ubuntu-latest` that initializes the submodule and runs `python -m pytest --ignore=alphazero-board-games`.
 
 ## Comparison
 
@@ -236,17 +255,15 @@ GitHub Actions CI (`.github/workflows/ci.yml`) runs on every pull request and pu
 
 ## When NOT to Use / Limitations
 
-- **Fixed two-slot agent config:** `battle.properties` currently requires both `agent.alphabeta.cmd` and `agent.alphazero.cmd`; dynamic named agent definitions are not supported yet.
-- **No tournament manager or Elo yet:** Headless mode (`battle.sh -d`) loops indefinitely until `Ctrl+C` (and pauses on `AGENT_FAILURE` without restarting) — there are no `--games` limits, side-swapping, scoreboard exports, or Elo calculations yet.
 - **Freestyle 15×15 only:** Board size is fixed at 15×15 with freestyle `>= 5` wins; use Piskvork or Rapfi if you need Renju forbidden moves, Standard exact-5, Caro, Swap2, or custom board dimensions.
 - **Not Gomocup-compatible:** Agents speak a custom stdio NDJSON protocol instead of the Piskvork/Gomocup protocol, so existing Gomocup binaries cannot plug in directly without an adapter.
-- **POSIX shell required:** `ConsoleProcess` launches commands through `sh -c "exec ..."` and the helper scripts (`build.sh`, `battle.sh`) are Bash; native Windows execution is not supported yet.
+- **Two-agent tournament CLI:** `--black` and `--white` run head-to-head series (with optional `--swap-sides`); full multi-agent round-robin or Swiss scheduling is not built in yet.
 
 ## FAQ
 
 ### Can I run Gomoku Battle with Java only (without PyTorch or the AlphaZero submodule)?
 
-Yes. Follow Option A above: clone without `--recurse-submodules`, run `./build.sh`, copy `battle.properties` to a local file with `agent.alphazero.cmd` pointing at a placeholder such as `python3 examples/random_bot.py` (since `PlayerProperties` requires both keys to be non-blank), launch `./battle.sh -c battle-local.properties`, and select **Human** and **Alpha-Beta Search** in the UI.
+Yes. Follow Option A above: clone without `--recurse-submodules`, build (`./build.sh` on Unix or `mvnw.cmd` on Windows), and run `./battle.sh -c battle.properties` (or `.\battle.ps1 -c battle.properties`). AlphaZero is optional and the dashboard defaults to **Human** (Black) vs **Alpha-Beta Search** (White).
 
 ### Why does my SGF parser reject the `chessboard` string?
 
@@ -254,7 +271,7 @@ Because it is a custom format, not standard SGF. Despite the internal method nam
 
 ### How do I connect a custom bot written in another language?
 
-Write an executable that reads one JSON line per turn from `stdin`, prints `{"rowIndex":r,"columnIndex":c}\n` to `stdout`, and flushes immediately. Point `agent.alphabeta.cmd` or `agent.alphazero.cmd` at your launch command in `battle.properties` and pick that slot in the UI. See [`examples/random_bot.py`](examples/random_bot.py) for a minimal Python reference.
+Write an executable that reads one JSON line per turn from `stdin`, prints `{"rowIndex":r,"columnIndex":c}\n` to `stdout`, and flushes immediately. Add `agent.<id>.name` and `agent.<id>.cmd` in `battle.properties`, check it with `python3 scripts/verify_agent.py <command>`, and pick it in the UI or via `--black` / `--white`. See [`examples/random_bot.py`](examples/random_bot.py) and [`examples/greedy_bot.py`](examples/greedy_bot.py).
 
 ### Why does my bot hang after returning its first move?
 

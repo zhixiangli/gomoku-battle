@@ -9,8 +9,6 @@ import com.zhixiangli.gomoku.core.chessboard.ChessState;
 import com.zhixiangli.gomoku.core.chessboard.ChessType;
 import com.zhixiangli.gomoku.core.chessboard.Chessboard;
 import com.zhixiangli.gomoku.core.common.GomokuConst;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.value.ChangeListener;
 import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +16,10 @@ import org.slf4j.LoggerFactory;
 import java.awt.Point;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * gomoku backend service.
@@ -35,37 +37,39 @@ public class ChessboardService {
     }
 
     /**
-     * chessboard property, if changed the UI will changed as well.
+     * chessboard state per cell; listeners update UI or observers on change.
      */
-    private final SimpleObjectProperty<ChessType>[][] chessboardProperty;
+    private final ObservableField<ChessType>[][] chessboardProperty;
 
     /**
      * current play's chess type, white or black when games on, otherwise empty.
      */
-    private final SimpleObjectProperty<ChessType> currentChessType;
+    private final ObservableField<ChessType> currentChessType;
 
-    private final SimpleObjectProperty<Point> lastMovePoint;
+    private final ObservableField<Point> lastMovePoint;
 
     private final List<Pair<ChessType, Point>> history;
 
     private long gameId;
 
+    private ChessType failedChessType = ChessType.EMPTY;
+
     /**
      * chessboard state property, game on, draw, black win, white win.
      */
-    private final SimpleObjectProperty<ChessState> chessStateProperty;
+    private final ObservableField<ChessState> chessStateProperty;
 
     @SuppressWarnings("unchecked")
     private ChessboardService() {
-        chessboardProperty = new SimpleObjectProperty[GomokuConst.CHESSBOARD_SIZE][GomokuConst.CHESSBOARD_SIZE];
+        chessboardProperty = new ObservableField[GomokuConst.CHESSBOARD_SIZE][GomokuConst.CHESSBOARD_SIZE];
         for (int i = 0; i < GomokuConst.CHESSBOARD_SIZE; ++i) {
             for (int j = 0; j < GomokuConst.CHESSBOARD_SIZE; ++j) {
-                chessboardProperty[i][j] = new SimpleObjectProperty<>(ChessType.EMPTY);
+                chessboardProperty[i][j] = new ObservableField<>(ChessType.EMPTY);
             }
         }
-        currentChessType = new SimpleObjectProperty<>(ChessType.EMPTY);
-        chessStateProperty = new SimpleObjectProperty<>(ChessState.GAME_READY);
-        lastMovePoint = new SimpleObjectProperty<>();
+        currentChessType = new ObservableField<>(ChessType.EMPTY);
+        chessStateProperty = new ObservableField<>(ChessState.GAME_READY);
+        lastMovePoint = new ObservableField<>(null);
         history = new ArrayList<>();
     }
 
@@ -78,6 +82,7 @@ public class ChessboardService {
             }
         }
         history.clear();
+        failedChessType = ChessType.EMPTY;
         lastMovePoint.set(null);
         chessStateProperty.set(ChessState.GAME_ON);
         // change current chess type to fire action.
@@ -92,7 +97,7 @@ public class ChessboardService {
      * @param point position to occupy.
      */
     public synchronized void takeMove(final Point point) {
-        LOGGER.info("start moving: {} {}", point, currentChessType);
+        LOGGER.info("start moving: {} {}", point, currentChessType.get());
         Preconditions.checkArgument(GameReferee.isInChessboard(point), "the position is out of range.");
         Preconditions.checkArgument(chessStateProperty.get() == ChessState.GAME_ON, "the chess game isn't on.");
         Preconditions.checkArgument(getChessboard(point) == ChessType.EMPTY, "the position is not empty.");
@@ -125,9 +130,14 @@ public class ChessboardService {
                 || (chessStateProperty.get() != ChessState.GAME_ON)) {
             return false;
         }
+        failedChessType = expectedChessType;
         currentChessType.set(ChessType.EMPTY);
         chessStateProperty.set(ChessState.AGENT_FAILURE);
         return true;
+    }
+
+    public synchronized ChessType getFailedChessType() {
+        return failedChessType;
     }
 
     public synchronized GameSnapshot snapshot() {
@@ -159,28 +169,28 @@ public class ChessboardService {
         LOGGER.info("finish moving: {}", point);
     }
 
-    public void addChessStateChangeListener(final ChangeListener<ChessState> listener) {
+    public void addChessStateChangeListener(final Consumer<ChessState> listener) {
         chessStateProperty.addListener(listener);
     }
 
-    public void removeChessStateChangeListener(final ChangeListener<ChessState> listener) {
+    public void removeChessStateChangeListener(final Consumer<ChessState> listener) {
         chessStateProperty.removeListener(listener);
     }
 
-    public void addChessboardChangeListener(final Point point, final ChangeListener<ChessType> listener) {
+    public void addChessboardChangeListener(final Point point, final Consumer<ChessType> listener) {
         chessboardProperty[point.x][point.y].addListener(listener);
     }
 
-    public void addCurrentChessTypeChangeListener(final ChangeListener<ChessType> listener) {
+    public void addCurrentChessTypeChangeListener(final Consumer<ChessType> listener) {
         currentChessType.addListener(listener);
     }
 
-    public void removeCurrentChessTypeChangeListener(final ChangeListener<ChessType> listener) {
+    public void removeCurrentChessTypeChangeListener(final Consumer<ChessType> listener) {
         currentChessType.removeListener(listener);
     }
 
-    public void addLastMovePointChangeListener(final ChangeListener<Point> listener) {
-        lastMovePoint.addListener(listener);
+    public void addLastMovePointChangeListener(final BiConsumer<Point, Point> listener) {
+        lastMovePoint.addChangeListener(listener);
     }
 
     public synchronized ChessType getChessboard(final Point point) {
@@ -228,6 +238,49 @@ public class ChessboardService {
 
         public GameSnapshot {
             history = copyHistory(history);
+        }
+    }
+
+    private static final class ObservableField<T> {
+
+        private final List<Consumer<T>> listeners = new CopyOnWriteArrayList<>();
+
+        private final List<BiConsumer<T, T>> changeListeners = new CopyOnWriteArrayList<>();
+
+        private T value;
+
+        private ObservableField(final T initialValue) {
+            this.value = initialValue;
+        }
+
+        private T get() {
+            return value;
+        }
+
+        private void set(final T newValue) {
+            if (Objects.equals(this.value, newValue)) {
+                return;
+            }
+            final T oldValue = this.value;
+            this.value = newValue;
+            for (final Consumer<T> listener : listeners) {
+                listener.accept(newValue);
+            }
+            for (final BiConsumer<T, T> listener : changeListeners) {
+                listener.accept(oldValue, newValue);
+            }
+        }
+
+        private void addListener(final Consumer<T> listener) {
+            listeners.add(Preconditions.checkNotNull(listener));
+        }
+
+        private void removeListener(final Consumer<T> listener) {
+            listeners.remove(listener);
+        }
+
+        private void addChangeListener(final BiConsumer<T, T> listener) {
+            changeListeners.add(Preconditions.checkNotNull(listener));
         }
     }
 

@@ -1,7 +1,7 @@
 package com.zhixiangli.gomoku.dashboard.javafx;
 
 import com.zhixiangli.gomoku.console.common.PlayerProperties;
-import com.zhixiangli.gomoku.console.common.PlayerProperties.PlayerType;
+import com.zhixiangli.gomoku.console.common.PlayerProperties.AgentSpec;
 import com.zhixiangli.gomoku.core.chessboard.ChessState;
 import com.zhixiangli.gomoku.core.chessboard.ChessType;
 import com.zhixiangli.gomoku.core.common.GomokuConst;
@@ -30,10 +30,10 @@ public class DashboardController {
     private Label whiteAliasArea;
 
     @FXML
-    private ChoiceBox<PlayerType> blackPlayerChoice;
+    private ChoiceBox<AgentSpec> blackPlayerChoice;
 
     @FXML
-    private ChoiceBox<PlayerType> whitePlayerChoice;
+    private ChoiceBox<AgentSpec> whitePlayerChoice;
 
     /**
      * announcement label.
@@ -72,7 +72,7 @@ public class DashboardController {
 
     @FXML
     public void updateBlackPlayer() {
-        PlayerProperties.setPlayerType(ChessType.BLACK, blackPlayerChoice.getValue());
+        PlayerProperties.setPlayer(ChessType.BLACK, blackPlayerChoice.getValue());
         blackAliasArea.setText(PlayerProperties.getPlayerAlias(ChessType.BLACK));
         if (!initializingPlayerChoice) {
             chessboardService.restart();
@@ -81,7 +81,7 @@ public class DashboardController {
 
     @FXML
     public void updateWhitePlayer() {
-        PlayerProperties.setPlayerType(ChessType.WHITE, whitePlayerChoice.getValue());
+        PlayerProperties.setPlayer(ChessType.WHITE, whitePlayerChoice.getValue());
         whiteAliasArea.setText(PlayerProperties.getPlayerAlias(ChessType.WHITE));
         if (!initializingPlayerChoice) {
             chessboardService.restart();
@@ -90,10 +90,11 @@ public class DashboardController {
 
     private void initializePlayerSelector() {
         initializingPlayerChoice = true;
-        blackPlayerChoice.setItems(FXCollections.observableArrayList(PlayerType.values()));
-        whitePlayerChoice.setItems(FXCollections.observableArrayList(PlayerType.values()));
-        blackPlayerChoice.setValue(PlayerProperties.getPlayerType(ChessType.BLACK));
-        whitePlayerChoice.setValue(PlayerProperties.getPlayerType(ChessType.WHITE));
+        final var players = PlayerProperties.getAvailablePlayers();
+        blackPlayerChoice.setItems(FXCollections.observableArrayList(players));
+        whitePlayerChoice.setItems(FXCollections.observableArrayList(players));
+        blackPlayerChoice.setValue(PlayerProperties.getPlayer(ChessType.BLACK));
+        whitePlayerChoice.setValue(PlayerProperties.getPlayer(ChessType.WHITE));
         initializingPlayerChoice = false;
     }
 
@@ -104,7 +105,7 @@ public class DashboardController {
 
     private void initializeAnnouncement() {
         chessboardService.addChessStateChangeListener(
-                (observable, oldValue, newValue) -> {
+                newValue -> {
                     if (Platform.isFxApplicationThread()) {
                         announcementArea.setText(getAnnouncementText(newValue));
                     } else {

@@ -19,6 +19,17 @@
 			<artifactId>gomoku-battle-console</artifactId>
 			<version>0.0.1-SNAPSHOT</version>
 		</dependency>
+		<!-- OpenJFX dependencies scoped to the desktop dashboard module -->
+		<dependency>
+			<groupId>org.openjfx</groupId>
+			<artifactId>javafx-controls</artifactId>
+			<version>${javafx.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.openjfx</groupId>
+			<artifactId>javafx-fxml</artifactId>
+			<version>${javafx.version}</version>
+		</dependency>
 	</dependencies>
 
 	<build>

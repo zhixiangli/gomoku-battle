@@ -12,6 +12,7 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -29,7 +30,7 @@ public class ConsoleProcess implements AutoCloseable {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ConsoleProcess.class);
 
-    private static final Duration DEFAULT_RESPONSE_TIMEOUT = Duration.ofMinutes(2);
+    public static final Duration DEFAULT_RESPONSE_TIMEOUT = Duration.ofMinutes(2);
 
     private static final Duration CLOSE_TIMEOUT = Duration.ofSeconds(2);
 
@@ -48,7 +49,11 @@ public class ConsoleProcess implements AutoCloseable {
     private final AtomicBoolean closed = new AtomicBoolean();
 
     public ConsoleProcess(final String command) throws IOException {
-        this(List.of("sh", "-c", "exec " + requireCommand(command)), DEFAULT_RESPONSE_TIMEOUT);
+        this(command, DEFAULT_RESPONSE_TIMEOUT);
+    }
+
+    public ConsoleProcess(final String command, final Duration responseTimeout) throws IOException {
+        this(buildShellCommand(command, System.getProperty("os.name", "")), responseTimeout);
     }
 
     public ConsoleProcess(final List<String> command, final Duration responseTimeout) throws IOException {
@@ -125,14 +130,17 @@ public class ConsoleProcess implements AutoCloseable {
             return;
         }
         if (process.isAlive()) {
+            process.descendants().forEach(ProcessHandle::destroy);
             process.destroy();
             try {
                 if (!process.waitFor(CLOSE_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) {
+                    process.descendants().forEach(ProcessHandle::destroyForcibly);
                     process.destroyForcibly();
                     process.waitFor(CLOSE_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
                 }
             } catch (final InterruptedException e) {
                 Thread.currentThread().interrupt();
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
                 process.destroyForcibly();
             }
         }
@@ -163,6 +171,14 @@ public class ConsoleProcess implements AutoCloseable {
         if (closed.get()) {
             throw new IOException("Agent connection is closed");
         }
+    }
+
+    static List<String> buildShellCommand(final String command, final String osName) {
+        final String required = requireCommand(command);
+        if ((osName != null) && osName.toLowerCase(Locale.ROOT).startsWith("win")) {
+            return List.of("cmd.exe", "/c", required);
+        }
+        return List.of("sh", "-c", "exec " + required);
     }
 
     private static String requireCommand(final String command) {

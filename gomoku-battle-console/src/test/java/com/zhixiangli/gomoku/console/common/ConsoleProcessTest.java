@@ -24,24 +24,60 @@ import static org.junit.Assert.fail;
 
 public class ConsoleProcessTest {
 
+    private static final Duration NORMAL_TIMEOUT = Duration.ofSeconds(10);
+
+    @Test
+    public void buildShellCommandUsesShExecOnUnix() {
+        assertEquals(List.of("sh", "-c", "exec python3 bot.py"),
+                ConsoleProcess.buildShellCommand("python3 bot.py", "Linux"));
+        assertEquals(List.of("sh", "-c", "exec python3 bot.py"),
+                ConsoleProcess.buildShellCommand("python3 bot.py", "Mac OS X"));
+    }
+
+    @Test
+    public void buildShellCommandUsesCmdOnWindows() {
+        assertEquals(List.of("cmd.exe", "/c", "python bot.py"),
+                ConsoleProcess.buildShellCommand("python bot.py", "Windows 11"));
+        assertEquals(List.of("cmd.exe", "/c", "python bot.py"),
+                ConsoleProcess.buildShellCommand("python bot.py", "Windows Server 2022"));
+    }
+
+    @Test
+    public void buildShellCommandRejectsBlankCommand() {
+        try {
+            ConsoleProcess.buildShellCommand("   ", "Linux");
+            fail("Expected blank command to be rejected");
+        } catch (final IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("required"));
+        }
+    }
+
     @Test
     public void receiveRejectsAgentEof() throws Exception {
-        try (ConsoleProcess process = new ConsoleProcess(List.of("sh", "-c", "exit 0"), Duration.ofSeconds(1))) {
+        try (ConsoleProcess process = new ConsoleProcess(FakeAgentMain.command("exit"), NORMAL_TIMEOUT)) {
             assertReceiveFails(process, "exited without a response");
         }
     }
 
     @Test
     public void receiveTimesOutForUnresponsiveAgent() throws Exception {
-        try (ConsoleProcess process = new ConsoleProcess(List.of("sleep", "5"), Duration.ofMillis(100))) {
+        try (ConsoleProcess process = new ConsoleProcess(FakeAgentMain.command("sleep", "5000"),
+                Duration.ofMillis(200))) {
+            assertReceiveFails(process, "did not respond within");
+        }
+    }
+
+    @Test
+    public void stringCommandConstructorHonorsCustomTimeout() throws Exception {
+        final String command = FakeAgentMain.shellCommand("sleep", "5000");
+        try (ConsoleProcess process = new ConsoleProcess(command, Duration.ofMillis(200))) {
             assertReceiveFails(process, "did not respond within");
         }
     }
 
     @Test
     public void stderrIsDrainedWhileWaitingForResponse() throws Exception {
-        final String command = "i=0; while [ $i -lt 1000 ]; do echo diagnostic >&2; i=$((i + 1)); done; echo response";
-        try (ConsoleProcess process = new ConsoleProcess(List.of("sh", "-c", command), Duration.ofSeconds(1))) {
+        try (ConsoleProcess process = new ConsoleProcess(FakeAgentMain.command("stderr-flood"), NORMAL_TIMEOUT)) {
             assertEquals("response", process.receive());
         }
     }
@@ -62,10 +98,9 @@ public class ConsoleProcessTest {
         };
         appender.start();
         logger.addAppender(appender);
-        try (ConsoleProcess process = new ConsoleProcess(
-                List.of("sh", "-c", "echo boom >&2; echo ready"), Duration.ofSeconds(1))) {
+        try (ConsoleProcess process = new ConsoleProcess(FakeAgentMain.command("stderr-warn"), NORMAL_TIMEOUT)) {
             assertEquals("ready", process.receive());
-            assertTrue("Expected agent stderr to be logged at WARN", logged.await(1, TimeUnit.SECONDS));
+            assertTrue("Expected agent stderr to be logged at WARN", logged.await(2, TimeUnit.SECONDS));
             assertEquals(Level.WARN, eventRef.get().getLevel());
         } finally {
             logger.detachAppender(appender);
@@ -76,18 +111,18 @@ public class ConsoleProcessTest {
     @Test
     public void closeUnblocksAnInFlightReceive() throws Exception {
         final ExecutorService receiver = Executors.newSingleThreadExecutor();
-        final ConsoleProcess process = new ConsoleProcess(List.of("sleep", "10"), Duration.ofSeconds(5));
+        final ConsoleProcess process = new ConsoleProcess(FakeAgentMain.command("sleep", "10000"), NORMAL_TIMEOUT);
         try {
             final Future<String> response = receiver.submit(process::receive);
-            Thread.sleep(50);
+            Thread.sleep(100);
 
             final long closeStarted = System.nanoTime();
             process.close();
             final long closeMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - closeStarted);
 
-            assertTrue("Closing should promptly interrupt receive", closeMillis < 1000);
+            assertTrue("Closing should promptly interrupt receive (took " + closeMillis + "ms)", closeMillis < 3000);
             try {
-                response.get(1, TimeUnit.SECONDS);
+                response.get(2, TimeUnit.SECONDS);
                 fail("Expected the pending receive to fail when the process closes");
             } catch (final ExecutionException expected) {
                 assertTrue(expected.getCause() instanceof IOException);
@@ -103,7 +138,8 @@ public class ConsoleProcessTest {
             process.receive();
             fail("Expected agent receive to fail");
         } catch (final IOException expected) {
-            org.junit.Assert.assertTrue(expected.getMessage().contains(expectedMessage));
+            assertTrue("Unexpected message: " + expected.getMessage(),
+                    expected.getMessage().contains(expectedMessage));
         }
     }
 

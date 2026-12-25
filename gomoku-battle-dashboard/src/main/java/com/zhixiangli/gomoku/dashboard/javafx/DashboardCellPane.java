@@ -123,10 +123,10 @@ class DashboardCellPane extends Pane {
         // the chess type of this cell, and add listener when the chess type
         // is changed.
         chessboardService.addChessboardChangeListener(position,
-                (observable, oldValue, newValue) -> Platform.runLater(() -> updateCellPane(newValue)));
+                newValue -> Platform.runLater(() -> updateCellPane(newValue)));
         updateCellPane(chessboardService.getChessboard(position));
 
-        chessboardService.addLastMovePointChangeListener((observable, oldValue, newValue) -> {
+        chessboardService.addLastMovePointChangeListener((oldValue, newValue) -> {
             if (position.equals(oldValue) || position.equals(newValue)) {
                 Platform.runLater(() -> updateCellPane(chessboardService.getChessboard(position)));
             }

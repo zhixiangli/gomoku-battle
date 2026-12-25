@@ -13,13 +13,13 @@ import com.zhixiangli.gomoku.core.common.GomokuConst;
 import com.zhixiangli.gomoku.core.common.GomokuFormatter;
 import com.zhixiangli.gomoku.core.service.ChessboardService;
 import com.zhixiangli.gomoku.core.service.ChessboardService.GameSnapshot;
-import javafx.beans.value.ChangeListener;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.awt.Point;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +28,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * @author zhixiangli
@@ -46,7 +47,7 @@ public class ConsoleMaster implements AutoCloseable {
 
     private final ConsoleProcessFactory processFactory;
 
-    private final ChangeListener<ChessType> currentChessTypeListener;
+    private final Consumer<ChessType> currentChessTypeListener;
 
     private final ExecutorService actionExecutor;
 
@@ -55,7 +56,11 @@ public class ConsoleMaster implements AutoCloseable {
     private volatile long activeGameId = -1;
 
     public ConsoleMaster(final String playProperties) throws IOException {
-        this(playProperties, ChessboardService.getInstance(), ConsoleProcess::new);
+        this(playProperties, ConsoleProcess.DEFAULT_RESPONSE_TIMEOUT);
+    }
+
+    public ConsoleMaster(final String playProperties, final Duration responseTimeout) throws IOException {
+        this(playProperties, ChessboardService.getInstance(), command -> new ConsoleProcess(command, responseTimeout));
     }
 
     ConsoleMaster(final String playProperties, final ChessboardService chessboardService,
@@ -66,7 +71,7 @@ public class ConsoleMaster implements AutoCloseable {
         actionExecutor = Executors.newSingleThreadExecutor(runnable ->
                 new Thread(runnable, "gomoku-agent-actions"));
         // when chess type changed, notify the process to make a next move.
-        currentChessTypeListener = (observable, oldValue, newValue) -> scheduleAction();
+        currentChessTypeListener = newValue -> scheduleAction();
         chessboardService.addCurrentChessTypeChangeListener(currentChessTypeListener);
     }
 
@@ -171,6 +176,10 @@ public class ConsoleMaster implements AutoCloseable {
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    protected void resetProcesses() {
+        closeProcesses();
     }
 
     private void closeProcesses() {
