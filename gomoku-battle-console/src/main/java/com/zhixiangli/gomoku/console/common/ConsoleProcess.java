@@ -145,7 +145,7 @@ public class ConsoleProcess implements AutoCloseable {
         try (BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = stderr.readLine()) != null) {
-                LOGGER.trace("agent stderr: {}", line);
+                LOGGER.warn("agent stderr: {}", line);
             }
         } catch (final IOException e) {
             if (!closed.get() && process.isAlive()) {
