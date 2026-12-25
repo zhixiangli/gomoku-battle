@@ -1,0 +1,23 @@
+# Gomoku Battle
+
+> Pluggable Apache-2.0 Java and Python Gomoku (15x15 freestyle five-in-a-row) AI arena with a JavaFX desktop UI, stdio NDJSON agent protocol, Alpha-Beta Search, AlphaZero adapter, and a static browser match-replay viewer.
+
+## Links
+
+- [Interactive Replay Viewer](https://zhixiangli.github.io/gomoku-battle/): Step through 15x15 matches in the browser with custom hex SGF and JSONL tournament log loading.
+- [GitHub Repository & README](https://github.com/zhixiangli/gomoku-battle): Quick start, architecture, stdio NDJSON protocol, and FAQ.
+- [Contributing Guide](https://github.com/zhixiangli/gomoku-battle/blob/master/CONTRIBUTING.md): Local setup, CI checks, and adding custom bots.
+- [AlphaZero Engine](https://github.com/zhixiangli/alphazero-board-games): MCTS + neural network models used by the Python adapter.
+- [License (Apache-2.0)](https://github.com/zhixiangli/gomoku-battle/blob/master/LICENSE)
+
+## Move Encoding (Custom Hex, Not Standard SGF)
+
+Gomoku Battle encodes move history as semicolon-separated 5-character tokens `P[rc]` (empty string for an empty board):
+- `P` is `B` (Black) or `W` (White).
+- `r` (row) and `c` (column) are 0-indexed hexadecimal digits `0`–`9`, `a`–`e` (`0`–`14`), row first then column.
+- Example: `B[77];W[78]` (Black `H8`, White `I8`).
+
+## Optional JSONL Tournament Log Schema
+
+One JSON object per line:
+`{"game":1,"black":"...","white":"...","result":"...","winner":"...","sgf":"..."}`
