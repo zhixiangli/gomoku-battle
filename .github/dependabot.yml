@@ -3,13 +3,25 @@ updates:
   - package-ecosystem: "maven"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     commit-message:
       prefix: "chore"
+    groups:
+      maven-dependencies:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: "org.openjfx:*"
+        versions:
+          - ">= 26.0.0"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     commit-message:
       prefix: "chore"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
