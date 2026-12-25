@@ -104,7 +104,7 @@ public class DashboardController {
 
     private void initializeAnnouncement() {
         chessboardService.addChessStateChangeListener(
-                (observable, oldValue, newValue) -> {
+                newValue -> {
                     if (Platform.isFxApplicationThread()) {
                         announcementArea.setText(getAnnouncementText(newValue));
                     } else {

@@ -8,7 +8,6 @@ import ch.qos.logback.core.util.StatusPrinter2;
 import com.zhixiangli.gomoku.console.common.PlayerProperties;
 import com.zhixiangli.gomoku.core.chessboard.ChessState;
 import com.zhixiangli.gomoku.core.service.ChessboardService;
-import javafx.beans.value.ChangeListener;
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.Options;
@@ -19,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.net.URL;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.Consumer;
 
 /**
  * @author zhixiangli
@@ -35,7 +35,7 @@ public class ConsoleBootstrap extends ConsoleMaster {
     }
 
     public void startLoop() throws InterruptedException {
-        final ChangeListener<ChessState> restartListener = (observable, oldValue, newValue) -> {
+        final Consumer<ChessState> restartListener = newValue -> {
             if ((newValue == ChessState.GAME_DRAW) || (newValue == ChessState.WHITE_WIN)
                     || (newValue == ChessState.BLACK_WIN)) {
                 chessboardService.restart();

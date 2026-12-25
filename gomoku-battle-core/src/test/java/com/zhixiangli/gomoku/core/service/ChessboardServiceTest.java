@@ -34,7 +34,7 @@ public class ChessboardServiceTest {
     @Test
     public void testStateChangesToBlackWin() {
         List<ChessState> states = new ArrayList<>();
-        service.addChessStateChangeListener((obs, oldVal, newVal) -> states.add(newVal));
+        service.addChessStateChangeListener(states::add);
 
         // Black: row 0, columns 0-4 (5 in a row)
         // White: row 1, columns 0-3
@@ -133,5 +133,42 @@ public class ChessboardServiceTest {
         history.get(0).getRight().setLocation(5, 5);
 
         Assert.assertEquals(new Point(0, 0), service.getHistory().get(0).getRight());
+    }
+
+    @Test
+    public void testLastMovePointListenerReceivesOldAndNewValues() {
+        List<org.apache.commons.lang3.tuple.Pair<Point, Point>> transitions = new ArrayList<>();
+        service.addLastMovePointChangeListener((oldPoint, newPoint) ->
+                transitions.add(org.apache.commons.lang3.tuple.Pair.of(oldPoint, newPoint)));
+
+        service.takeMove(new Point(7, 7));
+        service.takeMove(new Point(7, 8));
+        service.restart();
+
+        Assert.assertEquals(3, transitions.size());
+        Assert.assertNull(transitions.get(0).getLeft());
+        Assert.assertEquals(new Point(7, 7), transitions.get(0).getRight());
+        Assert.assertEquals(new Point(7, 7), transitions.get(1).getLeft());
+        Assert.assertEquals(new Point(7, 8), transitions.get(1).getRight());
+        Assert.assertEquals(new Point(7, 8), transitions.get(2).getLeft());
+        Assert.assertNull(transitions.get(2).getRight());
+    }
+
+    @Test
+    public void testRemoveListenersStopsNotifications() {
+        List<ChessState> states = new ArrayList<>();
+        List<ChessType> turns = new ArrayList<>();
+        java.util.function.Consumer<ChessState> stateListener = states::add;
+        java.util.function.Consumer<ChessType> turnListener = turns::add;
+        service.addChessStateChangeListener(stateListener);
+        service.addCurrentChessTypeChangeListener(turnListener);
+        service.removeChessStateChangeListener(stateListener);
+        service.removeCurrentChessTypeChangeListener(turnListener);
+
+        service.takeMove(new Point(7, 7));
+        service.restart();
+
+        Assert.assertTrue(states.isEmpty());
+        Assert.assertTrue(turns.isEmpty());
     }
 }
