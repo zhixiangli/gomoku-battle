@@ -207,5 +207,61 @@ class AdapterPreflightTests(unittest.TestCase):
             finally:
                 alphazero_adapter._SUBMODULE_DIR = original_submodule_dir
 
+    def test_parse_args_accepts_checkpoint_override(self):
+        args = alphazero_adapter._parse_args(["--simulation-num", "64", "--checkpoint", "models/custom"])
+        self.assertEqual(64, args.simulation_num)
+        self.assertEqual("models/custom", args.checkpoint)
+        self.assertIsNone(alphazero_adapter._parse_args([]).checkpoint)
+
+    def test_checkpoint_override_supports_prefix_and_pt_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config = SimpleNamespace(save_checkpoint_path="checkpoints/unused")
+            pt_file = Path(temp_dir) / "custom-7.pt"
+            pt_file.touch()
+
+            prefix = str(Path(temp_dir) / "custom")
+            self.assertEqual(
+                str(Path(prefix).resolve()),
+                str(Path(alphazero_adapter._find_checkpoint_path(config, checkpoint=prefix)).resolve()),
+            )
+            self.assertEqual(
+                str((Path(temp_dir) / "custom-7").resolve()),
+                str(Path(alphazero_adapter._find_checkpoint_path(config, checkpoint=str(pt_file))).resolve()),
+            )
+
+    def test_checkpoint_override_rejects_missing_or_blank_path(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config = SimpleNamespace(save_checkpoint_path="checkpoints/unused")
+            with self.assertRaisesRegex(RuntimeError, "No checkpoint files found"):
+                alphazero_adapter._find_checkpoint_path(config, checkpoint=str(Path(temp_dir) / "missing"))
+            with self.assertRaisesRegex(RuntimeError, "Checkpoint file not found"):
+                alphazero_adapter._find_checkpoint_path(config, checkpoint=str(Path(temp_dir) / "missing.pt"))
+            with self.assertRaisesRegex(RuntimeError, "cannot be empty"):
+                alphazero_adapter._find_checkpoint_path(config, checkpoint="   ")
+
+    def test_preflight_cli_uses_checkpoint_override(self):
+        import io
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            submodule_dir = Path(temp_dir) / "submodule"
+            (submodule_dir / "gomoku_15_15").mkdir(parents=True)
+            (submodule_dir / "gomoku_15_15" / "config.py").write_text("class GomokuConfig:\n    save_checkpoint_path = 'unused'\n")
+            pt_file = Path(temp_dir) / "weights" / "model-1.pt"
+            pt_file.parent.mkdir()
+            pt_file.touch()
+
+            original_submodule_dir = alphazero_adapter._SUBMODULE_DIR
+            alphazero_adapter._SUBMODULE_DIR = str(submodule_dir)
+            try:
+                stdout = io.StringIO()
+                code = alphazero_adapter.main(
+                    ["--preflight", "--checkpoint", str(Path(temp_dir) / "weights" / "model")],
+                    stdout=stdout,
+                )
+                self.assertEqual(0, code)
+                self.assertIn("AlphaZero preflight passed", stdout.getvalue())
+            finally:
+                alphazero_adapter._SUBMODULE_DIR = original_submodule_dir
+
 if __name__ == "__main__":
     unittest.main()

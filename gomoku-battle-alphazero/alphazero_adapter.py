@@ -62,6 +62,11 @@ def _parse_args(argv: Optional[list[str]] = None):
         help="Number of MCTS simulations per move (default: 5000)",
     )
     parser.add_argument(
+        "--checkpoint",
+        default=None,
+        help="Checkpoint path prefix (matching <prefix>*.pt) or .pt file overriding GomokuConfig.save_checkpoint_path",
+    )
+    parser.add_argument(
         "--preflight",
         action="store_true",
         help="Validate the submodule and trained-model checkpoint, then exit",
@@ -142,8 +147,27 @@ def _validate_request(request: Any) -> dict[str, Any]:
     return request
 
 
-def _find_checkpoint_path(config: Any) -> str:
-    """Resolve and validate the checkpoint prefix configured by AlphaZero."""
+def _find_checkpoint_path(config: Any, checkpoint: Optional[str] = None) -> str:
+    """Resolve and validate the checkpoint prefix from CLI override or AlphaZero config."""
+    if checkpoint is not None:
+        cleaned = checkpoint.strip()
+        if not cleaned:
+            raise RuntimeError("Checkpoint path cannot be empty.")
+        resolved = os.path.abspath(os.path.expanduser(cleaned))
+        if resolved.endswith(".pt"):
+            if not os.path.isfile(resolved):
+                raise RuntimeError(
+                    f"Checkpoint file not found: '{resolved}'. "
+                    "Cannot run AlphaZero without a trained model."
+                )
+            return resolved[:-3]
+        if not glob.glob(resolved + "*.pt"):
+            raise RuntimeError(
+                f"No checkpoint files found matching '{resolved}*.pt'. "
+                "Cannot run AlphaZero without a trained model."
+            )
+        return resolved
+
     checkpoint_path = os.path.join(_SUBMODULE_DIR, config.save_checkpoint_path)
     if not glob.glob(checkpoint_path + "*.pt"):
         raise RuntimeError(
@@ -153,7 +177,7 @@ def _find_checkpoint_path(config: Any) -> str:
     return checkpoint_path
 
 
-def _preflight() -> str:
+def _preflight(checkpoint: Optional[str] = None) -> str:
     """Validate the local AlphaZero source checkout and model files."""
     config_module_path = os.path.join(_SUBMODULE_DIR, "gomoku_15_15", "config.py")
     if not os.path.isfile(config_module_path):
@@ -162,12 +186,19 @@ def _preflight() -> str:
             "'git submodule update --init --recursive'"
         )
 
+    if checkpoint is not None:
+        return _find_checkpoint_path(None, checkpoint=checkpoint)
+
     _ensure_submodule_on_syspath()
     config_module = importlib.import_module("gomoku_15_15.config")
     return _find_checkpoint_path(config_module.GomokuConfig())
 
 
-def _build_runtime(simulation_num: int, logger: logging.Logger) -> AdapterRuntime:
+def _build_runtime(
+    simulation_num: int,
+    logger: logging.Logger,
+    checkpoint: Optional[str] = None,
+) -> AdapterRuntime:
     """Initialize AlphaZero game objects and verify checkpoints are present."""
     _ensure_submodule_on_syspath()
     mcts_module = importlib.import_module("alphazero.mcts")
@@ -182,9 +213,9 @@ def _build_runtime(simulation_num: int, logger: logging.Logger) -> AdapterRuntim
 
     logger.info("MCTS simulation_num=%d", config.simulation_num)
 
-    # Resolve checkpoint path relative to the submodule directory so it works
-    # regardless of the process's current working directory.
-    checkpoint_path = _find_checkpoint_path(config)
+    # Resolve the default checkpoint path relative to the submodule directory so it
+    # works regardless of cwd; explicit --checkpoint overrides resolve relative to cwd.
+    checkpoint_path = _find_checkpoint_path(config, checkpoint=checkpoint)
     logger.info("Resolved checkpoint path: %s", checkpoint_path)
 
     nnet.load_checkpoint(checkpoint_path)
@@ -215,7 +246,7 @@ def main(argv: Optional[list[str]] = None, stdin=None, stdout=None):
 
     if args.preflight:
         try:
-            checkpoint_path = _preflight()
+            checkpoint_path = _preflight(checkpoint=args.checkpoint)
         except (ImportError, RuntimeError) as exc:
             print(f"AlphaZero preflight failed: {exc}", file=sys.stderr)
             return 2
@@ -234,7 +265,7 @@ def main(argv: Optional[list[str]] = None, stdin=None, stdout=None):
 
     try:
         logger.info("Initializing AlphaZero adapter...")
-        runtime = _build_runtime(args.simulation_num, logger)
+        runtime = _build_runtime(args.simulation_num, logger, checkpoint=args.checkpoint)
         logger.info("AlphaZero adapter ready, waiting for commands.")
 
         for line in stdin:
