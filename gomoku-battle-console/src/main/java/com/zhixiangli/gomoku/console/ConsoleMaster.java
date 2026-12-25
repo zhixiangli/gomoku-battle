@@ -178,6 +178,10 @@ public class ConsoleMaster implements AutoCloseable {
         }
     }
 
+    protected void resetProcesses() {
+        closeProcesses();
+    }
+
     private void closeProcesses() {
         final List<ConsoleProcess> processes;
         synchronized (processLock) {

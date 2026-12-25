@@ -52,6 +52,8 @@ public class ChessboardService {
 
     private long gameId;
 
+    private ChessType failedChessType = ChessType.EMPTY;
+
     /**
      * chessboard state property, game on, draw, black win, white win.
      */
@@ -80,6 +82,7 @@ public class ChessboardService {
             }
         }
         history.clear();
+        failedChessType = ChessType.EMPTY;
         lastMovePoint.set(null);
         chessStateProperty.set(ChessState.GAME_ON);
         // change current chess type to fire action.
@@ -127,9 +130,14 @@ public class ChessboardService {
                 || (chessStateProperty.get() != ChessState.GAME_ON)) {
             return false;
         }
+        failedChessType = expectedChessType;
         currentChessType.set(ChessType.EMPTY);
         chessStateProperty.set(ChessState.AGENT_FAILURE);
         return true;
+    }
+
+    public synchronized ChessType getFailedChessType() {
+        return failedChessType;
     }
 
     public synchronized GameSnapshot snapshot() {

@@ -171,4 +171,28 @@ public class ChessboardServiceTest {
         Assert.assertTrue(states.isEmpty());
         Assert.assertTrue(turns.isEmpty());
     }
+
+    @Test
+    public void testFailGameRecordsFailedChessTypeAndResetsOnRestart() {
+        final List<ChessType> observedFailed = new ArrayList<>();
+        final java.util.function.Consumer<ChessState> listener = state -> {
+            if (state == ChessState.AGENT_FAILURE) {
+                observedFailed.add(service.getFailedChessType());
+            }
+        };
+        service.addChessStateChangeListener(listener);
+        try {
+            Assert.assertEquals(ChessType.EMPTY, service.getFailedChessType());
+            service.takeMove(new Point(7, 7));
+            final long gameId = service.snapshot().gameId();
+            Assert.assertTrue(service.failGameIfCurrent(gameId, ChessType.WHITE));
+            Assert.assertEquals(ChessType.WHITE, service.getFailedChessType());
+            Assert.assertEquals(List.of(ChessType.WHITE), observedFailed);
+
+            service.restart();
+            Assert.assertEquals(ChessType.EMPTY, service.getFailedChessType());
+        } finally {
+            service.removeChessStateChangeListener(listener);
+        }
+    }
 }

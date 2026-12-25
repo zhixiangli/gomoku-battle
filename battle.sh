@@ -8,11 +8,19 @@ LOG_DIR="${BASE_DIR}/log"
 
 function usage {
     cat <<EOM
-Usage: $(basename "$0") [OPTION]...
+Usage: $(basename "$0") [OPTION]... [-- TOURNAMENT_OPTION...]
   -c VALUE    specify the configuration file
-  -d          run without UI
+  -d          run without UI (headless / tournament mode)
   -p          validate the AlphaZero setup and exit
   -h          display help
+
+Headless tournament options (forwarded when -d is set):
+  --games N         number of games to play
+  --black AGENT     agent id or name for Black
+  --white AGENT     agent id or name for White
+  --swap-sides      alternate Black and White each game
+  --timeout-ms MS   per-move agent response timeout in milliseconds
+  --log-out PATH    write JSONL game records to PATH
 EOM
 }
 
@@ -39,35 +47,65 @@ function main {
     local jar_filename="gomoku-battle-dashboard-*-jar-with-dependencies.jar"
     local player_config=""
     local preflight_only=false
-    while getopts ":c:dhp" opt; do
-        case $opt in
-            c)
-                player_config=$OPTARG
+    local headless=false
+    local -a extra_args=()
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -c)
+                if [[ $# -lt 2 ]]; then
+                    fail "Option -c requires a value"
+                fi
+                player_config=$2
+                shift 2
                 ;;
-            d)
+            -d)
                 jar_filename="gomoku-battle-console-*-jar-with-dependencies.jar"
+                headless=true
+                shift
                 ;;
-            p)
+            -p)
                 preflight_only=true
+                shift
                 ;;
-            h)
+            -h|--help)
                 usage
                 return 0
                 ;;
-            :)
-                fail "Option -${OPTARG} requires a value"
+            --)
+                shift
+                extra_args+=("$@")
+                break
                 ;;
-            \?)
-                fail "Unknown option: -${OPTARG}"
+            --games|--black|--white|--timeout-ms|--log-out)
+                if [[ $# -lt 2 ]]; then
+                    fail "Option $1 requires a value"
+                fi
+                extra_args+=("$1" "$2")
+                shift 2
+                ;;
+            --games=*|--black=*|--white=*|--timeout-ms=*|--log-out=*|--swap-sides)
+                extra_args+=("$1")
+                shift
+                ;;
+            -*)
+                fail "Unknown option: $1"
+                ;;
+            *)
+                fail "Unexpected argument: $1"
                 ;;
         esac
     done
+
     if [[ -z "$player_config" ]]; then
         usage
         return 2
     fi
     if [[ ! -f "$player_config" ]]; then
         fail "Player configuration does not exist: ${player_config}"
+    fi
+    if [[ ${#extra_args[@]} -gt 0 && "$headless" != true ]]; then
+        fail "Tournament options require -d (headless mode)"
     fi
     if ! command -v java >/dev/null 2>&1; then
         fail "Java is not installed or not on PATH"
@@ -93,7 +131,7 @@ function main {
     fi
 
     mkdir -p "$LOG_DIR"
-    java -jar "${jars[0]}" -player "$player_config"
+    java -jar "${jars[0]}" -player "$player_config" ${extra_args[@]+"${extra_args[@]}"}
 }
 
 main "$@"
