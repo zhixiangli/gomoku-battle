@@ -37,14 +37,21 @@ jobs:
           python -m pip install torch==2.12.0+cpu --index-url https://download.pytorch.org/whl/cpu
           python -m pip install --no-build-isolation --no-deps -e ./alphazero-board-games
 
-      - name: Run Maven tests
-        run: mvn --batch-mode test
+      - name: Build and test Java modules
+        run: |
+          test -x ./mvnw
+          ./build.sh
 
       - name: Smoke test launch scripts
         run: |
+          test "$(git ls-files -s mvnw | cut -c 1-6)" = "100755"
           test "$(git ls-files -s build.sh | cut -c 1-6)" = "100755"
           test "$(git ls-files -s battle.sh | cut -c 1-6)" = "100755"
+          sh -n mvnw
           bash -n build.sh battle.sh
+          for artifact in dashboard console alphabetasearch; do
+            test -f "bin/gomoku-battle-${artifact}-"*-jar-with-dependencies.jar
+          done
           ./battle.sh -h
           if ./battle.sh -c target/missing-player.properties; then exit 1; fi
 
