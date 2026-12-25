@@ -1,15 +1,22 @@
 package com.zhixiangli.gomoku.console.common;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.AppenderBase;
 import org.junit.Test;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -36,6 +43,33 @@ public class ConsoleProcessTest {
         final String command = "i=0; while [ $i -lt 1000 ]; do echo diagnostic >&2; i=$((i + 1)); done; echo response";
         try (ConsoleProcess process = new ConsoleProcess(List.of("sh", "-c", command), Duration.ofSeconds(1))) {
             assertEquals("response", process.receive());
+        }
+    }
+
+    @Test
+    public void stderrIsLoggedAtWarn() throws Exception {
+        final Logger logger = (Logger) LoggerFactory.getLogger(ConsoleProcess.class);
+        final CountDownLatch logged = new CountDownLatch(1);
+        final AtomicReference<ILoggingEvent> eventRef = new AtomicReference<>();
+        final AppenderBase<ILoggingEvent> appender = new AppenderBase<>() {
+            @Override
+            protected void append(final ILoggingEvent event) {
+                if ("agent stderr: boom".equals(event.getFormattedMessage())) {
+                    eventRef.set(event);
+                    logged.countDown();
+                }
+            }
+        };
+        appender.start();
+        logger.addAppender(appender);
+        try (ConsoleProcess process = new ConsoleProcess(
+                List.of("sh", "-c", "echo boom >&2; echo ready"), Duration.ofSeconds(1))) {
+            assertEquals("ready", process.receive());
+            assertTrue("Expected agent stderr to be logged at WARN", logged.await(1, TimeUnit.SECONDS));
+            assertEquals(Level.WARN, eventRef.get().getLevel());
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
         }
     }
 
