@@ -74,7 +74,11 @@ function main {
     fi
 
     local -a jars=()
-    mapfile -t jars < <(compgen -G "${BIN_DIR}/${jar_filename}" || true)
+    local had_nullglob=0
+    shopt -q nullglob && had_nullglob=1
+    shopt -s nullglob
+    jars=("${BIN_DIR}"/${jar_filename})
+    (( had_nullglob == 0 )) && shopt -u nullglob
     if (( ${#jars[@]} == 0 )); then
         fail "No launch JAR found in ${BIN_DIR}; run ./build.sh first"
     fi
