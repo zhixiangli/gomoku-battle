@@ -9,13 +9,18 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          submodules: recursive
 
       - name: Set up Java 25
         uses: actions/setup-java@v6
@@ -23,6 +28,137 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Build and test Java modules (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          test -x ./mvnw
+          ./build.sh
+
+      - name: Build and test Java modules (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\mvnw.cmd --batch-mode clean package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          Copy-Item -Force gomoku-battle-dashboard\target\gomoku-battle-dashboard-*-jar-with-dependencies.jar bin\
+          Copy-Item -Force gomoku-battle-console\target\gomoku-battle-console-*-jar-with-dependencies.jar bin\
+          Copy-Item -Force gomoku-battle-alphabetasearch\target\gomoku-battle-alphabetasearch-*-jar-with-dependencies.jar bin\
+
+      - name: Verify headless JARs exclude JavaFX
+        shell: bash
+        run: |
+          for artifact in console alphabetasearch; do
+            if jar tf "bin/gomoku-battle-${artifact}-"*-jar-with-dependencies.jar | grep -q '^javafx/'; then
+              echo "Unexpected JavaFX classes in ${artifact} JAR" >&2
+              exit 1
+            fi
+          done
+
+      - name: Smoke test launch scripts (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          for script in mvnw build.sh battle.sh scripts/verify_agent.py examples/greedy_bot.py examples/llm_bot.py; do
+            test "$(git ls-files -s "$script" | cut -c 1-6)" = "100755"
+          done
+          sh -n mvnw
+          bash -n build.sh battle.sh
+          for artifact in dashboard console alphabetasearch; do
+            test -f "bin/gomoku-battle-${artifact}-"*-jar-with-dependencies.jar
+          done
+          ./battle.sh -h
+          if ./battle.sh -c target/missing-player.properties; then exit 1; fi
+
+      - name: Smoke test launch scripts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path battle.ps1), [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+          foreach ($artifact in @('dashboard', 'console', 'alphabetasearch')) {
+            if (@(Get-ChildItem "bin\gomoku-battle-${artifact}-*-jar-with-dependencies.jar").Count -ne 1) {
+              Write-Error "Missing packaged JAR for $artifact"
+              exit 1
+            }
+          }
+          .\battle.ps1 -h
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\battle.ps1 -c target\missing-player.properties
+          if ($LASTEXITCODE -eq 0) {
+            Write-Error 'Expected battle.ps1 to fail for missing config'
+            exit 1
+          }
+
+      - name: Run stdlib Python tests and verify example bots
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip pytest
+          python -m pytest tests/
+          python -m pytest gomoku-battle-alphazero/tests/test_alphazero_adapter.py -k "AdapterProtocolTests or AdapterPreflightTests"
+          python scripts/verify_agent.py python examples/random_bot.py
+          python scripts/verify_agent.py python examples/greedy_bot.py
+
+      - name: Smoke test headless tournament CLI (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          cfg=$(mktemp)
+          out=$(mktemp)
+          trap 'rm -f "$cfg" "$out"' EXIT
+          printf 'agent.random.name=Random\nagent.random.cmd=python examples/random_bot.py\nagent.greedy.name=Greedy\nagent.greedy.cmd=python examples/greedy_bot.py\n' > "$cfg"
+          ./battle.sh -d -c "$cfg" --games 2 --black random --white greedy --swap-sides --timeout-ms 10000 --log-out "$out"
+          python - "$out" <<'PY'
+          import json, sys
+          lines = [line for line in open(sys.argv[1], encoding="utf-8") if line.strip()]
+          assert len(lines) == 2, f"Expected 2 lines, got {len(lines)}"
+          for i, line in enumerate(lines, 1):
+              row = json.loads(line)
+              assert row["game"] == i
+              assert row["result"] in {"BLACK_WIN", "WHITE_WIN", "GAME_DRAW", "AGENT_FAILURE"}
+              assert set(row.keys()) == {"game", "black", "white", "result", "winner", "sgf"}
+          PY
+
+      - name: Smoke test headless tournament CLI (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $cfg = Join-Path $env:RUNNER_TEMP 'ci-battle.properties'
+          $out = Join-Path $env:RUNNER_TEMP 'ci-results.jsonl'
+          @"
+          agent.random.name=Random
+          agent.random.cmd=python examples/random_bot.py
+          agent.greedy.name=Greedy
+          agent.greedy.cmd=python examples/greedy_bot.py
+          "@ | Set-Content -LiteralPath $cfg -Encoding UTF8
+          .\battle.ps1 -d -c $cfg --games 2 --black random --white greedy --swap-sides --timeout-ms 10000 --log-out $out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $lines = @(Get-Content -LiteralPath $out -Encoding UTF8 | Where-Object { $_.Trim() -ne '' })
+          if ($lines.Count -ne 2) { throw "Expected 2 JSONL lines, got $($lines.Count)" }
+          $lines | ForEach-Object {
+            $row = $_ | ConvertFrom-Json
+            if ($row.result -notin @('BLACK_WIN', 'WHITE_WIN', 'GAME_DRAW', 'AGENT_FAILURE')) {
+              throw "Unexpected result: $($row.result)"
+            }
+          }
+
+  alphazero:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v7
@@ -36,24 +172,6 @@ jobs:
           python -m pip install pytest numpy
           python -m pip install torch==2.12.0+cpu --index-url https://download.pytorch.org/whl/cpu
           python -m pip install --no-build-isolation --no-deps -e ./alphazero-board-games
-
-      - name: Build and test Java modules
-        run: |
-          test -x ./mvnw
-          ./build.sh
-
-      - name: Smoke test launch scripts
-        run: |
-          test "$(git ls-files -s mvnw | cut -c 1-6)" = "100755"
-          test "$(git ls-files -s build.sh | cut -c 1-6)" = "100755"
-          test "$(git ls-files -s battle.sh | cut -c 1-6)" = "100755"
-          sh -n mvnw
-          bash -n build.sh battle.sh
-          for artifact in dashboard console alphabetasearch; do
-            test -f "bin/gomoku-battle-${artifact}-"*-jar-with-dependencies.jar
-          done
-          ./battle.sh -h
-          if ./battle.sh -c target/missing-player.properties; then exit 1; fi
 
       - name: Run Python tests
         run: python -m pytest --ignore=alphazero-board-games
