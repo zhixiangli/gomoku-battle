@@ -13,17 +13,17 @@ Gomoku Battle is an Apache-2.0 Java and Python Gomoku (five-in-a-row) AI arena t
 
 ## Quick Start
 
-`./build.sh` compiles the Java modules and copies the runnable fat JARs into `bin/` (it runs `mvn` on `PATH`, and uses `./mvnw` once the Maven Wrapper PR lands).
+`./build.sh` runs the bundled Maven Wrapper (`./mvnw --batch-mode clean package`, falling back to `mvn` on `PATH` if `./mvnw` is not executable), executing tests and copying the runnable `dashboard`, `console`, and `alphabetasearch` fat JARs into `bin/`.
 
 > **Note on `battle.properties`:** `PlayerProperties` currently requires **both** `agent.alphabeta.cmd` and `agent.alphazero.cmd` to be non-blank at startup. Subprocesses are spawned lazily on the first turn a side is asked to move.
 
 ### Option A — Java-only (Human vs Alpha-Beta)
 
 Prerequisites:
-- Java **25**
-- Maven **3.9+** (or `./mvnw` once the Maven Wrapper PR lands)
+- Java **25** (pinned in `.java-version`)
+- Maven Wrapper (`./mvnw`, bundled and executable; uses Apache Maven 3.9.16 automatically, falling back to `mvn` 3.9+ on `PATH`)
 - POSIX shell (`sh` / `bash`)
-- Python **3** (if using the bundled `examples/random_bot.py` placeholder below)
+- Python **3.9+** (if using the bundled `examples/random_bot.py` placeholder below)
 
 1. Clone and build without the AlphaZero submodule:
 
@@ -62,7 +62,7 @@ Example output (exact coordinates vary randomly across unoccupied cells in `0..1
 
 ### Option B — With AlphaZero
 
-Prerequisites (in addition to Java 25 and Maven 3.9+):
+Prerequisites (in addition to Java 25 and a POSIX shell):
 - Python **3.12+** and [`uv`](https://docs.astral.sh/uv/)
 - The [zhixiangli/alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games) submodule
 - A trained `.pt` checkpoint matching `GomokuConfig.save_checkpoint_path` (the submodule includes `gomoku_15_15/data/model*.pt`)
@@ -197,7 +197,7 @@ The returned cell must be unoccupied. Sample response:
 
 | Agent | Language | Entry Point | Notes |
 |---|---|---|---|
-| Random Bot | Python 3 (stdlib) | [`examples/random_bot.py`](examples/random_bot.py) | ~33-line starter bot decoding `B[rc];W[rc]` and picking a random empty cell |
+| Random Bot | Python 3.9+ (stdlib) | [`examples/random_bot.py`](examples/random_bot.py) | ~33-line starter bot decoding `B[rc];W[rc]` and picking a random empty cell |
 | Alpha-Beta Search | Java | [`AlphaBetaSearchAgent.java`](gomoku-battle-alphabetasearch/src/main/java/com/zhixiangli/gomoku/alphabetasearch/AlphaBetaSearchAgent.java) | Built-in baseline extending `ConsoleAgent` |
 | AlphaZero | Python 3 | [`alphazero_adapter.py`](gomoku-battle-alphazero/alphazero_adapter.py) | Adapter for [alphazero-board-games](https://github.com/zhixiangli/alphazero-board-games) (`--simulation-num`, `--preflight`) |
 
@@ -205,13 +205,17 @@ To connect your own bot, replace either command in `battle.properties` (for exam
 
 ## Running Tests
 
-Java unit tests (run via Maven Surefire across all modules):
+Java unit tests (run via Maven Surefire across all modules using the bundled Maven Wrapper):
 
 ```bash
-mvn test
+./mvnw --batch-mode test
 ```
 
-(Once the Maven Wrapper PR lands, you can run `./mvnw test` instead.)
+To compile, run tests, and package the runnable fat JARs into `bin/` (as CI does):
+
+```bash
+./build.sh
+```
 
 Python adapter tests (requires the initialized `alphazero-board-games` submodule and its Python dependencies; `--ignore` skips the submodule's own test suite):
 
@@ -219,7 +223,7 @@ Python adapter tests (requires the initialized `alphazero-board-games` submodule
 pytest --ignore=alphazero-board-games
 ```
 
-GitHub Actions CI (`.github/workflows/ci.yml`) runs Maven tests, launch-script syntax/permission checks, and `python -m pytest --ignore=alphazero-board-games` on every pull request and push to `master` or `main`.
+GitHub Actions CI (`.github/workflows/ci.yml`) runs on every pull request and push to `master` or `main`: checks that `./mvnw` is executable, runs `./build.sh` (test, package, and deploy `bin/gomoku-battle-{dashboard,console,alphabetasearch}-*-jar-with-dependencies.jar`), verifies `100755` executable mode on `mvnw`, `build.sh`, and `battle.sh`, runs syntax checks (`sh -n mvnw` and `bash -n build.sh battle.sh`), runs `./battle.sh` CLI smoke tests (`-h` and missing-config failure), and runs `python -m pytest --ignore=alphazero-board-games`.
 
 ## Comparison
 
@@ -256,7 +260,7 @@ Write an executable that reads one JSON line per turn from `stdin`, prints `{"ro
 
 Check two things: (1) flush `stdout` after every JSON line (`flush=True` in Python), because `ConsoleProcess` waits on `BufferedReader.readLine()` over a pipe where stdout is block-buffered by default; (2) write any logging to `stderr` or a file instead of `stdout`.
 
-### Does Gomoku Battle enforce Renju forbidden moves or overlines?
+### Does Gomoku Battle enforce Renju forbidden moves or forbid overlines?
 
 No. `GameReferee.isWin` checks `>= 5` consecutive stones in any direction (freestyle Gomoku), so overlines of 6 or more count as a win and 3-3 / 4-4 moves are allowed.
 
