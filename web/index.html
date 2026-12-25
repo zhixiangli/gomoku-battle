@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gomoku Battle — Interactive Match Replay Viewer</title>
+    <meta
+      name="description"
+      content="Step through 15x15 Gomoku AI replays in your browser. Inspect custom hex move logs, JSONL tournament records, and winning lines."
+    />
+    <meta name="theme-color" content="#141517" />
+    <link rel="canonical" href="https://zhixiangli.github.io/gomoku-battle/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+    <meta property="og:title" content="Gomoku Battle — Interactive Match Replay Viewer" />
+    <meta
+      property="og:description"
+      content="Step through 15x15 Gomoku AI replays in your browser. Inspect custom hex move logs, JSONL tournament records, and winning lines."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://zhixiangli.github.io/gomoku-battle/" />
+    <meta property="og:image" content="https://zhixiangli.github.io/gomoku-battle/og.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="Gomoku Battle 15x15 match replay viewer showing Alpha-Beta Search winning D10 to H14 against AlphaZero"
+    />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Gomoku Battle — Interactive Match Replay Viewer" />
+    <meta
+      name="twitter:description"
+      content="Step through 15x15 Gomoku AI replays in your browser. Inspect custom hex move logs, JSONL tournament records, and winning lines."
+    />
+    <meta name="twitter:image" content="https://zhixiangli.github.io/gomoku-battle/og.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "Gomoku Battle",
+            "description": "Pluggable cross-language Gomoku (five-in-a-row) AI arena with JavaFX UI, stdio JSON protocol, Alpha-Beta Search, and AlphaZero.",
+            "codeRepository": "https://github.com/zhixiangli/gomoku-battle",
+            "license": "https://www.apache.org/licenses/LICENSE-2.0",
+            "programmingLanguage": ["Java", "Python", "JavaScript"],
+            "url": "https://zhixiangli.github.io/gomoku-battle/",
+            "author": {
+              "@type": "Person",
+              "name": "Zhixiang Li",
+              "url": "https://github.com/zhixiangli"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Gomoku Battle Match Replay Viewer",
+            "description": "Dependency-free static replay viewer for 15x15 freestyle Gomoku matches encoded in Gomoku Battle's custom 0-indexed hex format and JSONL logs.",
+            "url": "https://zhixiangli.github.io/gomoku-battle/",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires a modern browser with JavaScript enabled",
+            "isAccessibleForFree": true,
+            "license": "https://www.apache.org/licenses/LICENSE-2.0",
+            "image": "https://zhixiangli.github.io/gomoku-battle/og.png",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "author": {
+              "@type": "Person",
+              "name": "Zhixiang Li",
+              "url": "https://github.com/zhixiangli"
+            }
+          }
+        ]
+      }
+    </script>
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <div class="brand">
+          <img class="brand-icon" src="./favicon.svg" alt="" width="30" height="30" />
+          <div class="brand-copy">
+            <h1>Gomoku Battle</h1>
+            <p class="brand-sub">15×15 Freestyle Match Replay Viewer</p>
+          </div>
+        </div>
+        <nav class="site-nav" aria-label="Project links">
+          <a href="https://github.com/zhixiangli/gomoku-battle" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/zhixiangli/gomoku-battle#ai-agent-protocol-stdio-ndjson" rel="noopener noreferrer">Protocol</a>
+          <a href="https://github.com/zhixiangli/alphazero-board-games" rel="noopener noreferrer">AlphaZero</a>
+        </nav>
+      </header>
+
+      <main class="workspace">
+        <section class="stage-column" aria-label="Match board and playback">
+          <div class="match-banner" aria-live="polite">
+            <div class="player-chip" id="player-black-chip">
+              <span class="stone-pip stone-pip--black" aria-hidden="true"></span>
+              <div class="player-meta">
+                <span class="player-role">Black</span>
+                <span class="player-name" id="black-name">Alpha-Beta Search</span>
+              </div>
+            </div>
+            <div class="status-center">
+              <span class="status-badge" id="status-badge">Black wins</span>
+              <span class="ply-counter" id="ply-counter">Move 29 / 29</span>
+            </div>
+            <div class="player-chip player-chip--right" id="player-white-chip">
+              <div class="player-meta player-meta--right">
+                <span class="player-role">White</span>
+                <span class="player-name" id="white-name">AlphaZero (400 sims)</span>
+              </div>
+              <span class="stone-pip stone-pip--white" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <div class="board-frame">
+            <svg
+              id="board-svg"
+              class="board-svg"
+              viewBox="0 0 640 640"
+              role="img"
+              aria-label="15 by 15 Gomoku replay board"
+            >
+              <defs>
+                <linearGradient id="goban-wood" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#e9ca86" />
+                  <stop offset="52%" stop-color="#dab262" />
+                  <stop offset="100%" stop-color="#cfa14c" />
+                </linearGradient>
+                <radialGradient id="stone-black-grad" cx="34%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#4e5259" />
+                  <stop offset="38%" stop-color="#1b1d21" />
+                  <stop offset="100%" stop-color="#07080a" />
+                </radialGradient>
+                <radialGradient id="stone-white-grad" cx="34%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="55%" stop-color="#f2efe8" />
+                  <stop offset="100%" stop-color="#d2ccc0" />
+                </radialGradient>
+              </defs>
+              <rect x="8" y="8" width="624" height="624" rx="14" fill="url(#goban-wood)" stroke="#7c5a2b" stroke-width="2" />
+              <rect x="14" y="14" width="612" height="612" rx="10" fill="none" stroke="rgba(255,248,225,0.28)" stroke-width="1" />
+              <g id="layer-grid"></g>
+              <g id="layer-coords"></g>
+              <g id="layer-win-lines"></g>
+              <g id="layer-stones"></g>
+              <g id="layer-markers"></g>
+            </svg>
+          </div>
+
+          <div class="controls-card">
+            <div class="scrubber-row">
+              <label class="sr-only" for="ply-scrubber">Scrub through moves</label>
+              <input
+                id="ply-scrubber"
+                class="scrubber"
+                type="range"
+                min="0"
+                max="29"
+                step="1"
+                value="29"
+                aria-label="Move number"
+              />
+            </div>
+
+            <div class="transport-row">
+              <div class="transport-group" role="group" aria-label="Playback controls">
+                <button type="button" class="btn-icon" id="btn-first" title="First move (Home)" aria-label="First move">
+                  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.5 4.5v11M15 4.8L8.2 10l6.8 5.2V4.8z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="btn-icon" id="btn-prev" title="Previous move (Left arrow)" aria-label="Previous move">
+                  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M13.5 4.8L6.5 10l7 5.2V4.8z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="btn-play" id="btn-play" title="Play or pause (Space)" aria-label="Play" aria-pressed="false">
+                  <span class="play-icon" id="play-icon" aria-hidden="true"></span>
+                  <span id="play-label">Play</span>
+                </button>
+                <button type="button" class="btn-icon" id="btn-next" title="Next move (Right arrow)" aria-label="Next move">
+                  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M6.5 4.8L13.5 10l-7 5.2V4.8z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="btn-icon" id="btn-last" title="Last move (End)" aria-label="Last move">
+                  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M15.5 4.5v11M5 4.8l6.8 5.2L5 15.2V4.8z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+
+              <div class="options-group">
+                <label class="speed-control" for="speed-select">
+                  <span class="option-label">Speed</span>
+                  <select id="speed-select" aria-label="Playback speed">
+                    <option value="0.5">0.5×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="2">2×</option>
+                    <option value="4">4×</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  class="btn-toggle"
+                  id="btn-numbers"
+                  aria-pressed="true"
+                  title="Toggle move numbers on stones"
+                >
+                  Numbers
+                </button>
+              </div>
+            </div>
+
+            <div class="caption-row">
+              <p class="game-caption" id="game-caption"></p>
+              <span class="last-move-pill" id="last-move-pill"></span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="inspector-column" aria-label="Move history and match loader">
+          <section class="panel" id="jsonl-games-section" hidden>
+            <div class="panel-header">
+              <h2 id="jsonl-games-title">Loaded Games</h2>
+              <button type="button" class="btn-text" id="btn-clear-jsonl">Reset default</button>
+            </div>
+            <div class="game-list" id="jsonl-game-list" role="listbox" aria-label="Games in loaded JSONL log"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Moves</h2>
+              <div class="panel-actions">
+                <span class="panel-meta" id="move-count-label">29 moves</span>
+                <button type="button" class="btn-secondary btn-sm" id="btn-copy-sgf">Copy SGF</button>
+              </div>
+            </div>
+            <div class="move-list" id="move-list" role="list" aria-label="Played moves"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header panel-header--tabs">
+              <h2>Load Match</h2>
+              <div class="tablist" role="tablist" aria-label="Match input format">
+                <button
+                  type="button"
+                  role="tab"
+                  class="tab-btn"
+                  id="tab-sgf"
+                  aria-selected="true"
+                  aria-controls="tabpanel-sgf"
+                >
+                  Hex SGF
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="tab-btn"
+                  id="tab-jsonl"
+                  aria-selected="false"
+                  aria-controls="tabpanel-jsonl"
+                >
+                  JSONL Log
+                </button>
+              </div>
+            </div>
+
+            <div id="tabpanel-sgf" role="tabpanel" aria-labelledby="tab-sgf" class="tab-panel">
+              <p class="field-hint">
+                Custom 0-indexed hex <code>P[rc]</code> (row first, then column; digits <code style="white-space:nowrap">0–9</code>, <code style="white-space:nowrap">a–e</code>) — not standard SGF.
+              </p>
+              <label class="sr-only" for="sgf-input">Hex SGF move string</label>
+              <textarea
+                id="sgf-input"
+                class="code-input"
+                rows="3"
+                spellcheck="false"
+                placeholder="B[77];W[78];B[a5];W[95]"
+              ></textarea>
+              <div class="form-actions">
+                <button type="button" class="btn-primary" id="btn-load-sgf">Load SGF</button>
+                <button type="button" class="btn-secondary" id="btn-reset-default">Default game</button>
+              </div>
+              <p class="feedback feedback--error" id="sgf-error" role="alert" hidden></p>
+              <p class="feedback feedback--warn" id="sgf-warning" role="status" hidden></p>
+            </div>
+
+            <div id="tabpanel-jsonl" role="tabpanel" aria-labelledby="tab-jsonl" class="tab-panel" hidden>
+              <p class="field-hint">
+                One JSON object per line matching <code>{"game":1,"black":"...","white":"...","result":"...","winner":"...","sgf":"..."}</code>.
+              </p>
+              <label class="file-drop" for="jsonl-file" id="jsonl-dropzone">
+                <input id="jsonl-file" type="file" accept=".jsonl,.ndjson,.txt,application/x-ndjson,text/plain" />
+                <span>Choose a <code>.jsonl</code> file or drop it here</span>
+              </label>
+              <label class="sr-only" for="jsonl-input">Paste JSONL tournament log</label>
+              <textarea
+                id="jsonl-input"
+                class="code-input"
+                rows="4"
+                spellcheck="false"
+                placeholder='{"game":1,"black":"Alpha-Beta","white":"AlphaZero","result":"BLACK_WIN","winner":"Alpha-Beta","sgf":"B[77];W[78]"}'
+              ></textarea>
+              <div class="form-actions">
+                <button type="button" class="btn-primary" id="btn-load-jsonl">Load JSONL</button>
+              </div>
+              <p class="feedback feedback--error" id="jsonl-error" role="alert" hidden></p>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="site-footer">
+        <p>
+          Freestyle 15×15 (five or more in a row wins). Default replay is a single recorded match (game 2, 29 moves, no invented tournament standings).
+        </p>
+        <p class="footer-meta">
+          <span>Shortcuts: <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play/pause · <kbd>Home</kbd>/<kbd>End</kbd></span>
+          <span>
+            <a href="https://github.com/zhixiangli/gomoku-battle/blob/master/LICENSE" rel="noopener noreferrer">Apache-2.0</a>
+            ·
+            <a href="./llms.txt">llms.txt</a>
+            ·
+            <a href="https://github.com/zhixiangli" rel="noopener noreferrer">Zhixiang Li</a>
+          </span>
+        </p>
+      </footer>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
